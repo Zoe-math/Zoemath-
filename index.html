@@ -1,0 +1,1640 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>好好的魔法糖果屋：計算極速大冒險（專屬雲端・強制登入正式版）</title>
+  <!-- Firebase v10.12.2 Compat CDN（支援獨立網站免費雲端同步） -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body, button, input, textarea {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      min-height: 100vh; color: #1e293b; line-height: 1.45;
+      background-attachment: fixed; transition: background 0.4s ease, color 0.3s ease;
+      overflow-x: hidden;
+    }
+    button { border: none; background: none; cursor: pointer; color: inherit; }
+    button:disabled { cursor: not-allowed; opacity: 0.55; }
+    .hidden { display: none !important; }
+
+    /* 四大魔法屋主題 */
+    body.theme-classic {
+      background-color: #fff6f0;
+      background-image: radial-gradient(circle at 15% 15%, rgba(254,205,217,0.75) 0%, transparent 40%),
+                        radial-gradient(circle at 85% 15%, rgba(253,186,116,0.55) 0%, transparent 42%),
+                        radial-gradient(circle at 50% 90%, rgba(254,240,138,0.65) 0%, transparent 45%);
+    }
+    body.theme-strawberry {
+      background-color: #fff0f6;
+      background-image: radial-gradient(circle at 15% 15%, rgba(251,113,133,0.45) 0%, transparent 42%),
+                        radial-gradient(circle at 85% 15%, rgba(244,114,182,0.45) 0%, transparent 42%),
+                        radial-gradient(circle at 50% 90%, rgba(254,205,211,0.8) 0%, transparent 48%);
+    }
+    body.theme-starlight, body.star-night-override {
+      background-color: #0f0928;
+      background-image: radial-gradient(circle at 15% 20%, rgba(139,92,246,0.45) 0%, transparent 44%),
+                        radial-gradient(circle at 85% 15%, rgba(217,70,239,0.35) 0%, transparent 42%),
+                        radial-gradient(circle at 50% 88%, rgba(56,189,248,0.25) 0%, transparent 48%);
+    }
+    body.theme-rainbow {
+      background-color: #f5f3ff;
+      background-image: radial-gradient(circle at 12% 15%, rgba(251,113,133,0.4) 0%, transparent 38%),
+                        radial-gradient(circle at 50% 10%, rgba(250,204,21,0.35) 0%, transparent 38%),
+                        radial-gradient(circle at 88% 18%, rgba(56,189,248,0.45) 0%, transparent 40%),
+                        radial-gradient(circle at 25% 88%, rgba(52,211,153,0.4) 0%, transparent 42%),
+                        radial-gradient(circle at 80% 85%, rgba(192,132,252,0.45) 0%, transparent 44%);
+    }
+
+    .app { max-width: 860px; margin: 0 auto; padding: 14px 12px 32px; position: relative; z-index: 5; }
+    .header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-ico {
+      width: 42px; height: 42px; border-radius: 14px; font-size: 1.4rem;
+      background: linear-gradient(135deg, #fb7185, #d946ef, #7c3aed);
+      display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 10px rgba(124,58,237,0.25);
+    }
+    .brand h1 { font-size: 1.2rem; font-weight: 900; line-height: 1.2; }
+    .brand h1 span { background: linear-gradient(90deg, #7c3aed, #f59e0b); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .brand p { font-size: 0.72rem; font-weight: 700; color: #f43f5e; }
+    body.dark-hd .brand h1 { color: #fff; }
+    body.dark-hd .brand p { color: #fcd34d; }
+
+    .nav { display: flex; flex-wrap: wrap; gap: 6px; }
+    .nbtn {
+      padding: 7px 11px; border-radius: 13px; background: rgba(255,255,255,0.95);
+      border: 2px solid #e2e8f0; font-size: 0.78rem; font-weight: 800; color: #475569;
+      display: inline-flex; align-items: center; gap: 4px; box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+    }
+    .nbtn:active { transform: scale(0.96); }
+    .nbtn.pk { border-color: #fecdd9; color: #e11d48; }
+    .nbtn.pp { border-color: #ddd6fe; color: #6d28d9; }
+    .nbtn.am { border-color: #fde68a; color: #b45309; }
+
+    /* 雙軌寶庫 */
+    .vaults { display: grid; grid-template-columns: 1fr; gap: 10px; margin-bottom: 14px; }
+    @media (min-width: 700px) { .vaults { grid-template-columns: 1fr 1fr; } }
+    .vcard { border-radius: 22px; padding: 14px; }
+    .vcard.star {
+      background: linear-gradient(135deg, #2e1065, #4c1d95 50%, #86198f); color: #fff;
+      border: 2px solid rgba(252,211,77,0.7); box-shadow: 0 8px 20px -6px rgba(109,40,217,0.45);
+    }
+    .vcard.candy { background: rgba(255,255,255,0.96); border: 2px solid #fecdd9; box-shadow: 0 6px 16px -4px rgba(244,63,94,0.12); }
+    .vhead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-weight: 900; font-size: 0.92rem; }
+    .vcard.star .vhead { color: #fde68a; }
+    .vpill { padding: 2px 9px; border-radius: 999px; font-size: 0.72rem; font-weight: 900; font-variant-numeric: tabular-nums; }
+    .vcard.star .vpill { background: rgba(251,191,36,0.2); border: 1px solid rgba(252,211,77,0.5); color: #fde68a; }
+    .vcard.candy .vpill { background: #fef9c3; border: 1px solid #fde047; color: #92400e; }
+    .tiers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 8px; }
+    .tbox { border-radius: 12px; padding: 5px 2px; text-align: center; }
+    .vcard.star .tbox { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); }
+    .vcard.candy .tbox { background: #f8fafc; border: 1px solid #e2e8f0; }
+    .tbox .em { font-size: 1.25rem; line-height: 1.2; }
+    .tbox .lb { font-size: 0.62rem; font-weight: 700; opacity: 0.88; }
+    .tbox .nm { font-size: 1rem; font-weight: 900; font-variant-numeric: tabular-nums; }
+    .pwrap { border-radius: 12px; padding: 7px 10px; }
+    .vcard.star .pwrap { background: rgba(0,0,0,0.25); }
+    .vcard.candy .pwrap { background: #f8fafc; border: 1px solid #f1f5f9; }
+    .ptxt { display: flex; justify-content: space-between; font-size: 0.68rem; font-weight: 800; margin-bottom: 4px; }
+    .ptrack { width: 100%; height: 7px; border-radius: 999px; overflow: hidden; background: rgba(148,163,184,0.3); }
+    .pfill { height: 100%; border-radius: 999px; transition: width 0.4s ease; }
+    .pfill.star { background: linear-gradient(90deg, #67e8f9, #fcd34d, #e879f9); }
+    .pfill.candy { background: linear-gradient(90deg, #fb7185, #facc15, #34d399); }
+
+    /* 主卡片與立體按鈕 */
+    .card {
+      background: rgba(255,255,255,0.96); border-radius: 26px; border: 2px solid #fecdd9;
+      box-shadow: 0 10px 26px -8px rgba(15,23,42,0.1); padding: 18px; margin-bottom: 14px;
+    }
+    .card.star-bd { border-color: #c4b5fd; }
+    .cbtn { box-shadow: 0 4px 0 rgba(0,0,0,0.14); transition: transform 0.08s, box-shadow 0.08s; }
+    .cbtn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,0.14); }
+
+    /* 寵物舞台 */
+    .pet-stage {
+      background: linear-gradient(90deg, #fff1f5, #fffdf2, #f5f3ff); border: 2px solid #fecdd9;
+      border-radius: 20px; padding: 12px; display: flex; flex-direction: column; align-items: center; gap: 10px; margin-bottom: 12px;
+    }
+    @media (min-width: 580px) { .pet-stage { flex-direction: row; } }
+    .pet-av {
+      position: relative; width: 78px; height: 78px; border-radius: 50%; background: #fff;
+      border: 4px solid #fecdd9; flex-shrink: 0; box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    }
+    .pet-av.lv2 { border-color: #fb7185; }
+    .pet-av.lv3 { border-color: #8b5cf6; box-shadow: 0 0 0 4px #ede9fe; }
+    .pet-av.lv4 { border-color: #f59e0b; animation: auraGlow 1.8s infinite; }
+    .pet-mask { width: 100%; height: 100%; border-radius: 50%; overflow: hidden; }
+    .pet-mask img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .acc-top { position: absolute; top: -15px; left: 50%; transform: translateX(-50%); font-size: 1.35rem; pointer-events: none; }
+    .acc-side {
+      position: absolute; bottom: -3px; right: -3px; width: 26px; height: 26px; border-radius: 50%;
+      background: #fff; border: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: center;
+      font-size: 0.9rem; pointer-events: none; box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    .pet-info { flex: 1; width: 100%; }
+    .pet-bubble {
+      background: #fff; border: 1px solid #fecdd9; border-radius: 12px; padding: 6px 10px;
+      font-size: 0.8rem; font-weight: 700; color: #334155; margin: 6px 0;
+    }
+
+    /* 每日打卡 */
+    .daily {
+      background: linear-gradient(90deg, #fffbeb, #fff7ed); border: 2px solid #fde68a; border-radius: 16px;
+      padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px;
+    }
+    @media (min-width: 580px) { .daily { flex-direction: row; align-items: center; justify-content: space-between; } }
+    .chest-btn { padding: 9px 14px; border-radius: 12px; font-size: 0.82rem; font-weight: 900; flex-shrink: 0; }
+    .chest-btn.locked { background: #e2e8f0; color: #94a3b8; }
+    .chest-btn.ready { background: linear-gradient(90deg, #fbbf24, #f97316); color: #fff; animation: wiggle 1.1s infinite; }
+    .chest-btn.claimed { background: #d1fae5; color: #047857; border: 2px solid #a7f3d0; }
+
+    /* 選項格 */
+    .sec-lb { display: block; font-size: 0.85rem; font-weight: 900; color: #334155; margin-bottom: 6px; }
+    .grp { margin-bottom: 14px; }
+    .g3 { display: grid; grid-template-columns: 1fr; gap: 8px; }
+    @media (min-width: 560px) { .g3 { grid-template-columns: repeat(3, 1fr); } }
+    .g4 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    @media (min-width: 560px) { .g4 { grid-template-columns: repeat(4, 1fr); } }
+    .g2 { display: grid; grid-template-columns: 1fr; gap: 8px; }
+    @media (min-width: 560px) { .g2 { grid-template-columns: 1fr 1fr; } }
+
+    .opt {
+      padding: 10px 8px; border-radius: 15px; border: 2px solid #e2e8f0; background: #f8fafc;
+      color: #475569; text-align: center; position: relative;
+    }
+    .opt.a-ind { background: #eef2ff; border-color: #818cf8; color: #3730a3; }
+    .opt.a-pk { background: #fff1f5; border-color: #fb7185; color: #e11d48; }
+    .opt.a-mt { background: #ecfdf5; border-color: #34d399; color: #047857; }
+    .opt.s-opt { background: #f5f3ff; border-color: #fcd34d; color: #5b21b6; }
+    .opt.s-opt.a-st {
+      background: linear-gradient(135deg, #6d28d9, #a21caf); color: #fde68a; border-color: #fde047;
+      box-shadow: 0 0 0 2px #facc15, 0 0 14px rgba(250,204,21,0.6), 0 4px 0 rgba(161,98,7,0.35);
+    }
+    .stag {
+      position: absolute; top: -9px; left: 50%; transform: translateX(-50%); white-space: nowrap;
+      padding: 1px 7px; border-radius: 999px; background: linear-gradient(90deg, #fbbf24, #fde047);
+      color: #78350f; font-size: 0.62rem; font-weight: 900;
+    }
+    .ot { font-size: 0.88rem; font-weight: 900; }
+    .od { font-size: 0.68rem; font-weight: 700; opacity: 0.85; margin-top: 2px; }
+
+    .spanel { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 9px 11px; }
+    .spanel.pp { background: #f5f3ff; border-color: #ddd6fe; }
+    .ebtn { padding: 6px; border-radius: 9px; font-size: 0.72rem; font-weight: 900; border: 2px solid #ddd6fe; background: #fff; color: #6d28d9; }
+    .ebtn.act { background: #7c3aed; border-color: #7c3aed; color: #fff; }
+    .sw-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .switch { width: 46px; height: 26px; border-radius: 999px; background: #cbd5e1; position: relative; transition: background 0.2s; flex-shrink: 0; }
+    .switch.on { background: #10b981; }
+    .switch span { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform 0.2s; }
+    .switch.on span { transform: translateX(20px); }
+
+    .start-btn {
+      width: 100%; padding: 15px; border-radius: 16px; font-size: 1.15rem; font-weight: 900; color: #fff;
+      background: linear-gradient(90deg, #fb7185, #f43f5e);
+    }
+    .start-btn.st { background: linear-gradient(90deg, #7c3aed, #c026d3, #f59e0b); }
+    .safe-note {
+      margin-top: 10px; text-align: center; font-size: 0.74rem; font-weight: 800; color: #047857;
+      background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 12px; padding: 7px 10px;
+    }
+
+    /* 作答區 */
+    .gtop { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 8px; }
+    .pills { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .pill { padding: 3px 10px; border-radius: 999px; font-size: 0.76rem; font-weight: 900; }
+    .gpet-bar {
+      display: flex; align-items: center; gap: 10px; background: #fff1f5; border: 1px solid #fecdd9;
+      border-radius: 14px; padding: 7px 10px; margin-bottom: 10px;
+    }
+    .tbar-track { width: 100%; height: 13px; background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 999px; overflow: hidden; }
+    .tbar { height: 100%; border-radius: 999px; background: #34d399; transition: background 0.15s; }
+    .tbar.st { background: linear-gradient(90deg, #8b5cf6, #d946ef); }
+    .tbar.warn { background: #facc15; }
+    .tbar.danger { background: #f43f5e; }
+
+    .qbox {
+      position: relative; border-radius: 22px; border: 2px solid #fef08a; background: linear-gradient(180deg, #fffdf2, #fff);
+      padding: 18px 12px; text-align: center; margin-bottom: 14px;
+    }
+    .qbox.st { border-color: #ddd6fe; background: linear-gradient(180deg, #f5f3ff, #fff); }
+    .qbox.ok { border-color: #34d399; background: #ecfdf5; }
+    .qbox.bad { border-color: #fda4af; }
+    .eq {
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      font-size: 2.5rem; font-weight: 900; font-variant-numeric: tabular-nums;
+    }
+    @media (min-width: 580px) { .eq { font-size: 3.3rem; gap: 14px; } }
+    .ainp {
+      width: 92px; height: 60px; text-align: center; font-size: 2.3rem; font-weight: 900; color: #e11d48;
+      background: #fff; border: 4px solid #fecdd9; border-radius: 14px; outline: none; font-variant-numeric: tabular-nums;
+    }
+    @media (min-width: 580px) { .ainp { width: 116px; height: 72px; font-size: 2.8rem; } }
+    .ainp:focus { border-color: #fb7185; }
+    .numpad { max-width: 340px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; user-select: none; }
+    .nk { height: 54px; border-radius: 14px; background: #f8fafc; border: 2px solid #e2e8f0; font-size: 1.45rem; font-weight: 900; color: #334155; }
+    .nk.clr { background: #fef3c7; border-color: #fcd34d; color: #92400e; font-size: 1rem; }
+    .nk.ent { background: #10b981; border-color: #059669; color: #fff; font-size: 1rem; }
+    .nk.ent.st { background: linear-gradient(90deg, #7c3aed, #c026d3); border-color: #6d28d9; }
+
+    /* 結算與紀錄 */
+    .rbadge { width: 72px; height: 72px; border-radius: 22px; display: inline-flex; align-items: center; justify-content: center; font-size: 1.9rem; font-weight: 900; color: #fff; margin-bottom: 6px; }
+    .s3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .scard { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 9px 4px; text-align: center; }
+    .bd-card { background: #f8fafc; border: 2px solid #e2e8f0; border-radius: 16px; padding: 12px; margin-bottom: 12px; font-size: 0.85rem; font-weight: 800; }
+    .bd-row { display: flex; justify-content: space-between; margin-bottom: 5px; }
+    .rev-box { background: #fff1f2; border: 2px solid #fecdd3; border-radius: 16px; padding: 12px; margin-bottom: 12px; }
+    .rev-it { background: #fff; border: 1px solid #ffe4e6; border-radius: 10px; padding: 7px 10px; display: flex; justify-content: space-between; align-items: center; font-size: 0.82rem; font-weight: 900; }
+    .htbl { width: 100%; border-collapse: collapse; font-size: 0.78rem; text-align: left; }
+    .htbl th { color: #94a3b8; font-weight: 800; padding: 7px 5px; border-bottom: 2px solid #f1f5f9; white-space: nowrap; }
+    .htbl td { padding: 7px 5px; border-bottom: 1px solid #f1f5f9; font-weight: 800; white-space: nowrap; }
+
+    /* 彈窗 */
+    .mbd {
+      position: fixed; inset: 0; z-index: 50; background: rgba(15,23,42,0.62); backdrop-filter: blur(4px);
+      display: flex; align-items: center; justify-content: center; padding: 14px;
+    }
+    .mbd.evo { z-index: 65; background: rgba(2,6,23,0.78); }
+    .mbox {
+      background: #fff; border-radius: 24px; border: 2px solid #e2e8f0; max-width: 460px; width: 100%;
+      max-height: 88vh; overflow-y: auto; padding: 18px; box-shadow: 0 18px 36px rgba(0,0,0,0.25);
+    }
+    .mhead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .xbtn { width: 30px; height: 30px; border-radius: 50%; background: #f1f5f9; color: #64748b; font-weight: 900; }
+    .ecard { border-radius: 26px; padding: 22px; text-align: center; max-width: 400px; width: 100%; animation: popIn 0.4s ease forwards; }
+    .ecard.st { background: linear-gradient(135deg, #2e1065, #581c87, #86198f); color: #fff; border: 4px solid #fcd34d; }
+    .ecard.cd { background: #fff; color: #1e293b; border: 4px solid #fda4af; }
+    .efor { border-radius: 16px; padding: 12px; margin: 12px 0; display: flex; align-items: center; justify-content: center; gap: 14px; }
+    .ecard.st .efor { background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.2); }
+    .ecard.cd .efor { background: #fff1f5; border: 1px solid #fecdd9; }
+    .ecbtn { width: 100%; padding: 13px; border-radius: 14px; font-size: 1rem; font-weight: 900; margin-top: 8px; }
+    .ecard.st .ecbtn { background: linear-gradient(90deg, #fbbf24, #fde047, #fb923c); color: #78350f; }
+    .ecard.cd .ecbtn { background: linear-gradient(90deg, #fb7185, #f43f5e); color: #fff; }
+
+    .pcard { border-radius: 16px; border: 2px solid #e2e8f0; background: #f8fafc; padding: 10px 8px; text-align: center; cursor: pointer; }
+    .pcard.sel { border-color: #fb7185; background: #fff1f5; box-shadow: 0 0 0 2px #fecdd9; }
+    .trow { border-radius: 16px; border: 2px solid #e2e8f0; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+    .trow.cur { border-color: #7c3aed; background: #f5f3ff; }
+
+    #toast {
+      position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); z-index: 90;
+      background: rgba(15,23,42,0.92); color: #fff; padding: 9px 18px; border-radius: 999px;
+      font-size: 0.82rem; font-weight: 800; box-shadow: 0 8px 18px rgba(0,0,0,0.25);
+    }
+
+    /* 強制登入畫面（Login Gate） */
+    #loginGate {
+      position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center;
+      padding: 16px; overflow-y: auto;
+      background: radial-gradient(circle at 20% 20%, rgba(251,113,133,0.35), transparent 45%),
+                  radial-gradient(circle at 80% 15%, rgba(167,139,250,0.45), transparent 48%),
+                  radial-gradient(circle at 50% 90%, rgba(250,204,21,0.35), transparent 50%),
+                  #fff6f0;
+    }
+    .gate-card {
+      width: 100%; max-width: 410px; background: rgba(255,255,255,0.97); border-radius: 28px;
+      border: 3px solid #fecdd9; padding: 24px 20px; box-shadow: 0 20px 45px -12px rgba(124,58,237,0.22);
+      text-align: center;
+    }
+    .gate-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: #f1f5f9; padding: 4px; border-radius: 14px; margin: 14px 0 12px; }
+    .gtab { padding: 8px; border-radius: 10px; font-size: 0.84rem; font-weight: 900; color: #64748b; }
+    .gtab.act { background: #fff; color: #7c3aed; box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+    .ginp {
+      width: 100%; padding: 11px 13px; border-radius: 13px; border: 2px solid #e2e8f0;
+      font-size: 0.92rem; font-weight: 700; outline: none; margin-bottom: 9px; background: #f8fafc;
+    }
+    .ginp:focus { border-color: #8b5cf6; background: #fff; }
+    .gbtn-google {
+      width: 100%; padding: 12px; border-radius: 14px; background: #fff; border: 2px solid #cbd5e1;
+      font-size: 0.92rem; font-weight: 900; color: #1e293b; display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .gbtn-submit {
+      width: 100%; padding: 12px; border-radius: 14px; color: #fff; font-size: 0.95rem; font-weight: 900;
+      background: linear-gradient(90deg, #7c3aed, #d946ef, #f43f5e);
+    }
+    .gerr {
+      margin-top: 10px; padding: 8px 10px; border-radius: 12px; background: #fff1f2;
+      border: 1px solid #fecdd3; color: #be123c; font-size: 0.78rem; font-weight: 800; text-align: left;
+    }
+
+    /* 動畫 */
+    @keyframes auraGlow { 0%,100% { box-shadow: 0 0 10px rgba(250,204,21,0.6); } 50% { box-shadow: 0 0 22px rgba(244,114,182,0.85); } }
+    @keyframes wiggle { 0%,100% { transform: rotate(0deg); } 25% { transform: rotate(-5deg) scale(1.04); } 75% { transform: rotate(5deg) scale(1.04); } }
+    @keyframes popIn { 0% { transform: scale(0.5); opacity: 0; } 70% { transform: scale(1.05); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+    @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-7px); } 75% { transform: translateX(7px); } }
+    .anim-shake { animation: shake 0.35s ease; }
+    @keyframes petJump { 0%,100% { transform: translateY(0); } 40% { transform: translateY(-9px) scale(1.07); } }
+    .anim-jump { animation: petJump 0.45s ease; }
+    @keyframes floatUp { 0% { opacity: 0; transform: translate(-50%, 6px) scale(0.8); } 25% { opacity: 1; transform: translate(-50%, -12px) scale(1.15); } 100% { opacity: 0; transform: translate(-50%, -60px); } }
+    .ffb { position: absolute; left: 50%; top: 10px; z-index: 20; pointer-events: none; font-size: 1.4rem; font-weight: 900; white-space: nowrap; }
+    .anim-float { animation: floatUp 0.8s ease-out forwards; }
+    @keyframes heartUp { 0% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, -40px); } }
+    .heart { position: absolute; pointer-events: none; z-index: 30; font-size: 1.1rem; animation: heartUp 0.8s ease-out forwards; }
+    @keyframes confFall { 0% { opacity: 1; transform: translateY(-10px) rotate(0deg); } 100% { opacity: 0; transform: translateY(100vh) rotate(500deg); } }
+    .conf { position: fixed; top: -10px; pointer-events: none; z-index: 80; animation: confFall var(--d) linear forwards; }
+  </style>
+</head>
+<body class="theme-classic">
+  <!-- 全螢幕強制登入畫面 -->
+  <div id="loginGate">
+    <div class="gate-card">
+      <div class="brand-ico" style="width:58px;height:58px;font-size:2rem;margin:0 auto 10px;">🏰</div>
+      <h1 style="font-size:1.35rem;font-weight:900;color:#1e293b;">好好的魔法糖果屋</h1>
+      <p style="font-size:0.8rem;font-weight:800;color:#f43f5e;margin-top:2px;">計算極速大冒險 · 雲端專屬進度</p>
+
+      <div id="gateLoading" style="padding:26px 0;font-size:0.88rem;font-weight:800;color:#6d28d9;">✨ 正在連線魔法雲端，請稍候...</div>
+
+      <div id="gateBody" class="hidden">
+        <p style="font-size:0.76rem;color:#64748b;font-weight:700;margin-top:10px;">請先登入帳號，您的糖果、星鑽與小寵物進度將永久儲存在雲端！</p>
+
+        <button id="gateGoogleBtn" type="button" class="gbtn-google cbtn" style="margin-top:14px;">
+          <span style="font-size:1.15rem;">🔑</span> 使用 Google 帳號登入
+        </button>
+
+        <div style="display:flex;align-items:center;gap:8px;margin:14px 0 4px;color:#94a3b8;font-size:0.74rem;font-weight:800;">
+          <span style="flex:1;height:1px;background:#e2e8f0;"></span>或使用電子郵件<span style="flex:1;height:1px;background:#e2e8f0;"></span>
+        </div>
+
+        <div class="gate-tabs">
+          <button id="tabLogin" type="button" class="gtab act">登入帳號</button>
+          <button id="tabReg" type="button" class="gtab">註冊新帳號</button>
+        </div>
+
+        <form id="gateForm" novalidate>
+          <input id="gateEmail" type="email" autocomplete="email" placeholder="請輸入電子郵件 (Email)" class="ginp" required />
+          <input id="gatePass" type="password" autocomplete="current-password" placeholder="請輸入密碼（至少 6 碼）" class="ginp" required />
+          <div id="gatePassHint" class="hidden" style="text-align:left;font-size:0.72rem;color:#64748b;font-weight:700;margin:-4px 0 9px 4px;">💡 密碼請設定至少 6 個字元</div>
+          <button id="gateSubmitBtn" type="submit" class="gbtn-submit cbtn">✨ 登入進入糖果屋</button>
+        </form>
+
+        <div id="gateErr" class="gerr hidden"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="appContainer" class="app hidden">
+    <!-- 頂部導覽 -->
+    <header class="header">
+      <div class="brand">
+        <div class="brand-ico">🏰</div>
+        <div>
+          <h1>好好的魔法糖果屋 <span>專屬雲端版</span></h1>
+          <p id="userTag">計算極速大冒險 · 雲端同步保護中</p>
+        </div>
+      </div>
+      <div class="nav">
+        <span id="cloudBadge" class="nbtn" style="background:#ecfdf5;border-color:#a7f3d0;color:#047857;cursor:default;">☁️ 雲端已同步</span>
+        <button id="googleLogoutBtn" type="button" class="nbtn" style="background:#fff1f2;border-color:#fecdd3;color:#be123c;">🚪 登出</button>
+        <button id="openPetBtn" type="button" class="nbtn pk">🐾 小寵物小屋</button>
+        <button id="openThemeBtn" type="button" class="nbtn pp">🏰 魔法屋裝扮</button>
+        <button id="openWeakBtn" type="button" class="nbtn am">📊 弱點分析</button>
+        <button id="openCfgBtn" type="button" class="nbtn">⚙️ 設定管理</button>
+        <button id="muteBtn" type="button" class="nbtn"><span id="muteIco">🔊</span></button>
+      </div>
+    </header>
+
+    <!-- 雙軌獨立寶庫 -->
+    <section class="vaults">
+      <div class="vcard star">
+        <div class="vhead"><span>💎 3秒極速星鑽寶庫</span><span class="vpill">總計：<span id="sTotal">0</span> 顆</span></div>
+        <div class="tiers">
+          <div class="tbox"><div class="em">🦄</div><div class="lb">獨角獸</div><div id="sT4" class="nm">0</div></div>
+          <div class="tbox"><div class="em">🏆</div><div class="lb">銀河獎盃</div><div id="sT3" class="nm">0</div></div>
+          <div class="tbox"><div class="em">🌟</div><div class="lb">超新星</div><div id="sT2" class="nm">0</div></div>
+          <div class="tbox"><div class="em">💎</div><div class="lb">星鑽</div><div id="sT1" class="nm">0</div></div>
+        </div>
+        <div class="pwrap">
+          <div class="ptxt"><span>✨ 距離下一顆超新星 🌟</span><span id="sNext">還差 10 顆（0/10）</span></div>
+          <div class="ptrack"><div id="sBar" class="pfill star" style="width:0%"></div></div>
+        </div>
+      </div>
+      <div class="vcard candy">
+        <div class="vhead"><span>🍬 糖果收藏櫃 <small style="color:#94a3b8">(4~6秒)</small></span><span class="vpill">總計：<span id="cTotal">0</span> 顆</span></div>
+        <div class="tiers">
+          <div class="tbox"><div class="em">👑</div><div class="lb">糖果王冠</div><div id="cT4" class="nm">0</div></div>
+          <div class="tbox"><div class="em">🍰</div><div class="lb">糖果蛋糕</div><div id="cT3" class="nm">0</div></div>
+          <div class="tbox"><div class="em">🍭</div><div class="lb">棒棒糖</div><div id="cT2" class="nm">0</div></div>
+          <div class="tbox"><div class="em">🍬</div><div class="lb">小糖果</div><div id="cT1" class="nm">0</div></div>
+        </div>
+        <div class="pwrap">
+          <div class="ptxt"><span>🍭 距離下一支棒棒糖</span><span id="cNext" style="color:#e11d48">還差 10 顆（0/10）</span></div>
+          <div class="ptrack"><div id="cBar" class="pfill candy" style="width:0%"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 主遊戲卡片 -->
+    <main id="mainCard" class="card">
+      <!-- 1. 首頁 -->
+      <div id="homeView">
+        <!-- 寵物舞台 -->
+        <div class="pet-stage">
+          <button id="hPetBtn" type="button" class="pet-av" title="摸摸我！">
+            <div class="pet-mask"><img id="hPetImg" src="" alt="寵物" /></div>
+            <span id="hPetTop" class="acc-top"></span>
+            <span id="hPetSide" class="acc-side">🌱</span>
+          </button>
+          <div class="pet-info">
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;">
+              <div><strong id="hPetName" style="font-size:0.98rem;">糖果小橘貓</strong> <span id="hPetLv" class="pill" style="background:#ffe4ec;color:#e11d48;">Lv.1 萌芽小夥伴</span></div>
+              <button id="hSwitchPet" type="button" class="nbtn pp" style="padding:4px 9px;font-size:0.72rem;">🐾 更換夥伴 / 上傳照</button>
+            </div>
+            <div id="hPetBubble" class="pet-bubble">喵～點我可以摸摸我！快開始答題讓我升級吧！</div>
+            <div class="ptxt" style="color:#64748b;"><span>✨ 累計答對：<strong id="hTotalOk" style="color:#1e293b">0</strong> 題</span><span id="hPetNext" style="color:#e11d48">再答對 20 題升級 Lv.2！</span></div>
+            <div class="ptrack"><div id="hPetBar" class="pfill candy" style="width:0%"></div></div>
+          </div>
+        </div>
+
+        <!-- 每日打卡 -->
+        <div class="daily">
+          <div style="flex:1;">
+            <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">
+              <strong style="font-size:0.85rem;color:#78350f;">📅 每日打卡連勝</strong>
+              <span id="dStreak" class="pill" style="background:#f97316;color:#fff;">🔥 連續 0 天</span>
+            </div>
+            <div class="ptxt" style="color:#92400e;"><span id="dText">今日已完成 0 / 3 回合</span><span>🎁 +3🍬 +1💎</span></div>
+            <div class="ptrack" style="background:rgba(251,191,36,0.3);"><div id="dBar" class="pfill" style="width:0%;background:linear-gradient(90deg,#fbbf24,#f97316);"></div></div>
+          </div>
+          <button id="chestBtn" type="button" disabled class="chest-btn locked">🎁 還差 3 回合</button>
+        </div>
+
+        <!-- 模式 -->
+        <div class="grp">
+          <label class="sec-lb">1. 選擇挑戰模式（每回合 10 題）</label>
+          <div class="g3">
+            <button type="button" data-gm="mul" class="gm-opt opt cbtn"><div class="ot">✖️ 模式一：九九乘法</div><div class="od">極速乘法反射</div></button>
+            <button type="button" data-gm="div" class="gm-opt opt cbtn"><div class="ot">➗ 模式二：除法找商</div><div class="od">反推最大商（附餘數）</div></button>
+            <button type="button" data-gm="boss" class="gm-opt opt cbtn"><div class="ot">👑 模式三：雙重魔王</div><div class="od">乘法＋除法 隨機混合</div></button>
+          </div>
+        </div>
+
+        <!-- 範圍 -->
+        <div class="grp">
+          <label class="sec-lb">2. 選擇題庫範圍</label>
+          <div class="g4">
+            <button type="button" data-sc="standard" class="sc-opt opt cbtn"><div class="ot">標準 (2~9)</div></button>
+            <button type="button" data-sc="hard" class="sc-opt opt cbtn"><div class="ot">易錯加強 (6~9)</div></button>
+            <button type="button" data-sc="full" class="sc-opt opt cbtn"><div class="ot">完整 (1~9)</div></button>
+            <button type="button" data-sc="weakness" class="sc-opt opt cbtn"><div class="ot">🎯 專屬弱點特訓</div></button>
+          </div>
+        </div>
+
+        <!-- 限時 -->
+        <div class="grp">
+          <label class="sec-lb">3. 選擇單題限時標準</label>
+          <div class="g4">
+            <button type="button" data-tm="3" class="tm-opt opt s-opt cbtn"><span class="stag">💎 星鑽極速！</span><div class="ot" style="margin-top:3px;">⚡ 3 秒</div><div class="od">💎🌟🏆🦄</div></button>
+            <button type="button" data-tm="4" class="tm-opt opt cbtn"><div class="ot">4 秒</div><div class="od">小四推薦 🍬</div></button>
+            <button type="button" data-tm="5" class="tm-opt opt cbtn"><div class="ot">5 秒</div><div class="od">穩健練習 🍬</div></button>
+            <button type="button" data-tm="6" class="tm-opt opt cbtn"><div class="ot">6 秒</div><div class="od">暖身模式 🍬</div></button>
+          </div>
+        </div>
+
+        <!-- 開關 -->
+        <div class="grp g2">
+          <div class="spanel pp">
+            <div style="font-size:0.74rem;font-weight:900;color:#4c1d95;margin-bottom:5px;">⏸️ 進化畫面模式（期間計時暫停）</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+              <button type="button" data-em="manual" class="em-opt ebtn">✋ 手動按掉（預設）</button>
+              <button type="button" data-em="auto" class="em-opt ebtn">⏱️ 自動跳掉 (2.5秒)</button>
+            </div>
+          </div>
+          <div class="spanel sw-row">
+            <div><div style="font-size:0.8rem;font-weight:900;">⚡ 答對自動跳題</div><div style="font-size:0.68rem;color:#64748b;font-weight:700;">輸入正解免按送出直接過關！</div></div>
+            <button id="hAutoSw" type="button" class="switch on"><span></span></button>
+          </div>
+        </div>
+
+        <button id="startBtn" type="button" class="start-btn cbtn">💎 開始 3秒星鑽極速挑戰！</button>
+        <div class="safe-note">💖 安心無倒扣：答錯或超時「絕對不倒扣」糖果 🍬 與星鑽 💎，只重置連擊並記錄弱點！</div>
+      </div>
+
+      <!-- 2. 遊戲作答區 -->
+      <div id="gameView" class="hidden">
+        <div class="gtop">
+          <div class="pills">
+            <span id="qCnt" class="pill" style="background:#f1f5f9;color:#334155;">第 1 / 10 題</span>
+            <span id="cBadge" class="pill hidden" style="background:linear-gradient(90deg,#fb923c,#f43f5e);color:#fff;">🔥 2連擊</span>
+            <span id="rTag" class="pill hidden" style="background:#fef3c7;color:#92400e;">🎯 錯題特訓</span>
+          </div>
+          <div class="pills">
+            <button id="gAutoBtn" type="button" class="pill" style="background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;">⚡ 自動跳題：開</button>
+            <span id="rGain" style="font-size:0.82rem;font-weight:900;color:#6d28d9;">本局：+0 💎</span>
+            <button id="quitBtn" type="button" style="font-size:0.78rem;font-weight:800;color:#94a3b8;padding:3px 7px;">✕ 離開</button>
+          </div>
+        </div>
+
+        <div class="gpet-bar">
+          <button id="gPetBtn" type="button" class="pet-av" style="width:48px;height:48px;border-width:3px;">
+            <div class="pet-mask"><img id="gPetImg" src="" alt="寵物" /></div>
+            <span id="gPetTop" class="acc-top" style="font-size:1rem;top:-11px;"></span>
+            <span id="gPetSide" class="acc-side" style="width:20px;height:20px;font-size:0.7rem;">🌱</span>
+          </button>
+          <div id="gPetSay" style="font-size:0.84rem;font-weight:800;color:#334155;">小夥伴幫你加油！衝呀！✨</div>
+        </div>
+
+        <div id="cBanner" class="hidden" style="margin-bottom:8px;padding:7px;border-radius:12px;background:linear-gradient(90deg,#fbbf24,#f97316,#f43f5e);color:#fff;text-align:center;font-size:0.88rem;font-weight:900;">🔥 5連擊加碼獎勵！</div>
+
+        <div style="margin-bottom:12px;">
+          <div style="display:flex;justify-content:space-between;font-size:0.75rem;font-weight:900;margin-bottom:4px;">
+            <span id="tStat">⚡ 3秒星鑽極速倒數！</span><span id="tSec">3.0 秒</span>
+          </div>
+          <div class="tbar-track"><div id="tBar" class="tbar st" style="width:100%"></div></div>
+        </div>
+
+        <div id="qBox" class="qbox">
+          <div id="ffb" class="ffb"></div>
+          <div style="margin-bottom:6px;"><span id="qType" class="pill" style="background:#e0e7ff;color:#4338ca;">✖️ 九九乘法</span></div>
+          <div class="eq">
+            <span id="nA">6</span><span id="op" style="color:#7c3aed;">×</span><span id="nB">7</span><span style="color:#94a3b8;">=</span>
+            <input id="aInp" type="text" inputmode="numeric" autocomplete="off" maxlength="3" placeholder="?" class="ainp" />
+          </div>
+          <div id="divHint" class="hidden" style="display:inline-block;margin-top:6px;padding:3px 12px;border-radius:10px;background:#f0fdfa;border:1px solid #99f6e4;color:#0f766e;font-size:0.84rem;font-weight:900;"></div>
+          <div id="aHint" style="min-height:26px;margin-top:8px;font-size:0.9rem;font-weight:900;"></div>
+        </div>
+
+        <div class="numpad">
+          <button type="button" data-k="1" class="nk cbtn">1</button>
+          <button type="button" data-k="2" class="nk cbtn">2</button>
+          <button type="button" data-k="3" class="nk cbtn">3</button>
+          <button type="button" data-k="4" class="nk cbtn">4</button>
+          <button type="button" data-k="5" class="nk cbtn">5</button>
+          <button type="button" data-k="6" class="nk cbtn">6</button>
+          <button type="button" data-k="7" class="nk cbtn">7</button>
+          <button type="button" data-k="8" class="nk cbtn">8</button>
+          <button type="button" data-k="9" class="nk cbtn">9</button>
+          <button type="button" data-k="clr" class="nk clr cbtn">清除</button>
+          <button type="button" data-k="0" class="nk cbtn">0</button>
+          <button type="button" data-k="ent" id="entBtn" class="nk ent cbtn">送出 ↵</button>
+        </div>
+      </div>
+
+      <!-- 3. 結算區 -->
+      <div id="resView" class="hidden">
+        <div style="text-align:center;margin-bottom:14px;">
+          <div id="rBadge" class="rbadge" style="background:#f59e0b;">S+</div>
+          <h2 id="rTitle" style="font-size:1.45rem;font-weight:900;">星鑽極速神手！</h2>
+          <p id="rSub" style="font-size:0.82rem;font-weight:700;color:#64748b;"></p>
+        </div>
+        <div id="spdBan" class="hidden" style="margin-bottom:12px;padding:10px 14px;border-radius:16px;background:linear-gradient(90deg,#0ea5e9,#6366f1,#7c3aed);color:#fff;display:flex;justify-content:space-between;align-items:center;">
+          <div><strong style="font-size:0.92rem;">🚀 速度突破獎勵！</strong><div id="spdDesc" style="font-size:0.74rem;opacity:0.9;"></div></div>
+          <strong id="spdAmt" style="padding:3px 10px;border-radius:10px;background:rgba(255,255,255,0.2);">+1 💎</strong>
+        </div>
+        <div class="s3">
+          <div class="scard"><div style="font-size:0.7rem;color:#94a3b8;font-weight:700;">限時正確率</div><div id="rAcc" style="font-size:1rem;font-weight:900;"></div></div>
+          <div class="scard"><div style="font-size:0.7rem;color:#94a3b8;font-weight:700;">本回總耗時</div><div id="rTot" style="font-size:1rem;font-weight:900;"></div></div>
+          <div class="scard"><div style="font-size:0.7rem;color:#94a3b8;font-weight:700;">平均每題</div><div id="rAvg" style="font-size:1rem;font-weight:900;color:#059669;"></div></div>
+        </div>
+        <div class="bd-card">
+          <div style="font-size:0.72rem;color:#64748b;margin-bottom:6px;">🎁 本回合獎勵明細（無倒扣）</div>
+          <div class="bd-row"><span>基礎答題獲得</span><span id="bBase"></span></div>
+          <div id="bC5R" class="bd-row hidden" style="color:#ea580c;"><span>🔥 5連擊加碼獎</span><span id="bC5"></span></div>
+          <div id="bF10R" class="bd-row hidden" style="color:#d97706;"><span>👑 10題全對滿貫獎</span><span id="bF10"></span></div>
+          <div id="bSpdR" class="bd-row hidden" style="color:#4f46e5;"><span>🚀 速度突破獎</span><span id="bSpd"></span></div>
+          <div class="bd-row" style="padding-top:6px;margin-top:6px;border-top:1px solid #cbd5e1;font-size:0.98rem;font-weight:900;"><span>總計入帳</span><span id="bTot"></span></div>
+        </div>
+        <div id="revSec" class="rev-box hidden">
+          <div style="font-size:0.82rem;font-weight:900;color:#be123c;margin-bottom:6px;">📝 錯題與超時明細</div>
+          <div id="revList" class="g2"></div>
+        </div>
+        <div class="g3">
+          <button id="retryBtn" type="button" class="cbtn hidden" style="padding:12px;border-radius:14px;background:#fbbf24;color:#78350f;font-weight:900;">🔄 只重練錯題</button>
+          <button id="againBtn" type="button" class="cbtn" style="padding:12px;border-radius:14px;background:linear-gradient(90deg,#7c3aed,#c026d3,#f59e0b);color:#fff;font-weight:900;">💎 再玩一局</button>
+          <button id="homeBtn" type="button" class="cbtn" style="padding:12px;border-radius:14px;background:#f1f5f9;color:#334155;font-weight:900;">回首頁</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- 歷史紀錄 -->
+    <section class="card" style="padding:14px;border-color:#e2e8f0;">
+      <h2 style="font-size:0.92rem;font-weight:900;margin-bottom:8px;">📜 最近挑戰紀錄</h2>
+      <div id="hEmpty" style="text-align:center;padding:12px 0;font-size:0.8rem;color:#94a3b8;font-weight:700;">還沒有挑戰紀錄，快開始第一局吧！🐾</div>
+      <div id="hWrap" class="hidden" style="overflow-x:auto;">
+        <table class="htbl"><thead><tr><th>時間</th><th>模式 / 限時</th><th>正確率</th><th>平均</th><th>獎勵</th></tr></thead><tbody id="hBody"></tbody></table>
+      </div>
+    </section>
+  </div>
+
+  <!-- 進化 / 升級 / 寶箱暫停慶祝視窗 -->
+  <div id="evoModal" class="mbd evo hidden">
+    <div id="evoCard" class="ecard st">
+      <div id="evoPause" style="display:inline-block;padding:3px 11px;border-radius:999px;font-size:0.72rem;font-weight:900;background:rgba(251,191,36,0.25);color:#fde68a;margin-bottom:10px;">⏸️ 題目計時已暫停</div>
+      <div id="evoTag" style="font-size:0.72rem;font-weight:900;opacity:0.9;">✨ 進化成功！ ✨</div>
+      <h2 id="evoTitle" style="font-size:1.5rem;font-weight:900;margin-top:4px;">合成 1 顆超新星！</h2>
+      <div class="efor">
+        <div>
+          <div id="eFromEm" style="font-size:2.4rem;">💎</div>
+          <img id="eFromImg" src="" alt="" class="hidden" style="width:54px;height:54px;border-radius:50%;object-fit:cover;border:2px solid #fff;" />
+          <div id="eFromTx" style="font-size:0.7rem;font-weight:800;margin-top:3px;">10 顆星鑽</div>
+        </div>
+        <div style="font-size:1.6rem;font-weight:900;color:#fbbf24;">➔</div>
+        <div>
+          <div id="eToEm" style="font-size:3rem;">🌟</div>
+          <img id="eToImg" src="" alt="" class="hidden" style="width:62px;height:62px;border-radius:50%;object-fit:cover;border:3px solid #fcd34d;" />
+          <div id="eToTx" style="font-size:0.7rem;font-weight:900;margin-top:3px;">1 顆超新星</div>
+        </div>
+      </div>
+      <p id="evoDesc" style="font-size:0.82rem;font-weight:700;opacity:0.92;margin-bottom:12px;"></p>
+      <div id="evoAutoWrap" class="hidden" style="margin-bottom:10px;">
+        <div style="font-size:0.68rem;opacity:0.85;margin-bottom:3px;">2.5 秒後自動繼續（也可直接點擊按鈕）</div>
+        <div class="ptrack"><div id="evoAutoBar" class="pfill" style="width:100%;background:#facc15;"></div></div>
+      </div>
+      <button id="evoContBtn" type="button" class="ecbtn cbtn">太棒了！繼續下一題 ▶</button>
+    </div>
+  </div>
+
+  <!-- 🐾 小寵物小屋 -->
+  <div id="petModal" class="mbd hidden">
+    <div class="mbox">
+      <div class="mhead"><h3 style="font-size:1.1rem;font-weight:900;">🐾 小寵物小屋</h3><button id="closePet" type="button" class="xbtn">✕</button></div>
+      <p style="font-size:0.76rem;color:#64748b;font-weight:700;margin-bottom:10px;">任選 4 種真實萌寵，也可上傳自家毛小孩照片！累計答對 0/20/50/100 題升級相框光環與飾品。</p>
+      <input id="petFile" type="file" accept="image/*" class="hidden" />
+      <div id="petGrid" class="g2" style="grid-template-columns:1fr 1fr;margin-bottom:10px;"></div>
+      <div style="background:#fff1f5;border:1px solid #fecdd9;border-radius:12px;padding:8px;text-align:center;font-size:0.76rem;font-weight:800;color:#be123c;">目前累計答對 <strong id="petModOk">0</strong> 題</div>
+    </div>
+  </div>
+
+  <!-- 🏰 魔法屋裝扮 -->
+  <div id="themeModal" class="mbd hidden">
+    <div class="mbox">
+      <div class="mhead"><h3 style="font-size:1.1rem;font-weight:900;">🏰 魔法屋裝扮</h3><button id="closeTheme" type="button" class="xbtn">✕</button></div>
+      <div style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:12px;padding:8px;font-size:0.74rem;font-weight:800;color:#047857;margin-bottom:10px;">🎉 達標免費永久解鎖，絕不扣除糖果與星鑽！</div>
+      <div id="themeGrid"></div>
+    </div>
+  </div>
+
+  <!-- 📊 弱點分析 -->
+  <div id="weakModal" class="mbd hidden">
+    <div class="mbox">
+      <div class="mhead"><h3 style="font-size:1.1rem;font-weight:900;">📊 弱點分析 Top 8</h3><button id="closeWeak" type="button" class="xbtn">✕</button></div>
+      <div id="weakList" style="margin-bottom:12px;"></div>
+      <button id="goWeakBtn" type="button" class="start-btn cbtn" style="padding:11px;font-size:0.92rem;background:linear-gradient(90deg,#fbbf24,#f97316);">🎯 立刻針對弱點特訓！</button>
+    </div>
+  </div>
+
+  <!-- ⚙️ 設定管理 -->
+  <div id="cfgModal" class="mbd hidden">
+    <div class="mbox">
+      <div class="mhead"><h3 style="font-size:1.1rem;font-weight:900;">⚙️ 設定與獎勵管理</h3><button id="closeCfg" type="button" class="xbtn">✕</button></div>
+      <div class="spanel" style="margin-bottom:10px;">
+        <div class="sw-row" style="margin-bottom:7px;"><span style="font-size:0.78rem;font-weight:900;">☁️ 雲端存檔同步</span><button id="syncNowBtn" type="button" class="nbtn" style="padding:4px 9px;background:#e0f2fe;border-color:#7dd3fc;color:#0369a1;">立即同步</button></div>
+        <div class="sw-row" style="margin-bottom:7px;"><span style="font-size:0.78rem;font-weight:900;">🔊 遊戲音效</span><button id="cfgSound" type="button" class="nbtn" style="padding:4px 9px;">音效開啟</button></div>
+        <div class="sw-row" style="margin-bottom:7px;"><span style="font-size:0.78rem;font-weight:900;">⏸️ 進化視窗模式</span><button id="cfgEvo" type="button" class="nbtn pp" style="padding:4px 9px;">手動按掉</button></div>
+        <div class="sw-row"><span style="font-size:0.78rem;font-weight:900;">⚡ 答對自動跳題</span><button id="cfgAuto" type="button" class="nbtn" style="padding:4px 9px;">開啟中</button></div>
+      </div>
+      <div style="background:#f0f9ff;border:2px solid #bae6fd;border-radius:14px;padding:10px;margin-bottom:12px;">
+        <div style="font-size:0.8rem;font-weight:900;color:#0369a1;">💾 跨裝置備份碼</div>
+        <textarea id="bkArea" style="width:100%;height:56px;border-radius:8px;border:1px solid #cbd5e1;padding:6px;font-size:0.72rem;margin:6px 0;font-family:monospace;" placeholder="點「匯出」產生代碼，或貼上代碼點「匯入還原」"></textarea>
+        <div style="display:flex;gap:6px;">
+          <button id="expBtn" type="button" class="cbtn" style="flex:1;padding:7px;border-radius:9px;background:#0284c7;color:#fff;font-size:0.76rem;font-weight:900;">📋 匯出並複製</button>
+          <button id="impBtn" type="button" class="cbtn" style="flex:1;padding:7px;border-radius:9px;background:#10b981;color:#fff;font-size:0.76rem;font-weight:900;">📥 匯入還原</button>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <button type="button" data-rst="candy" class="rst-btn nbtn pk" style="justify-content:space-between;width:100%;"><span>🍬 重置糖果收藏櫃</span><span>歸零</span></button>
+        <button type="button" data-rst="star" class="rst-btn nbtn pp" style="justify-content:space-between;width:100%;"><span>💎 重置3秒星鑽寶庫</span><span>歸零</span></button>
+        <button type="button" data-rst="weak" class="rst-btn nbtn am" style="justify-content:space-between;width:100%;"><span>📊 清除弱點分析</span><span>清空</span></button>
+        <button type="button" data-rst="all" class="rst-btn nbtn" style="justify-content:space-between;width:100%;border-color:#fda4af;color:#e11d48;"><span>🗑️ 全部重置</span><span>清空</span></button>
+        <button id="cfgLogoutBtn" type="button" class="nbtn" style="justify-content:space-between;width:100%;background:#fff1f2;border-color:#fecdd3;color:#be123c;margin-top:4px;"><span>🚪 登出目前帳號</span><span id="cfgUserLbl">登出</span></button>
+      </div>
+      <div id="cfmBox" class="hidden" style="margin-top:10px;background:#fff1f2;border:2px solid #fda4af;border-radius:12px;padding:10px;text-align:center;">
+        <p id="cfmMsg" style="font-size:0.82rem;font-weight:900;color:#be123c;margin-bottom:8px;"></p>
+        <div style="display:flex;justify-content:center;gap:8px;">
+          <button id="cfmYes" type="button" style="padding:7px 16px;border-radius:9px;background:#e11d48;color:#fff;font-weight:900;font-size:0.8rem;">確定執行</button>
+          <button id="cfmNo" type="button" style="padding:7px 16px;border-radius:9px;background:#fff;border:1px solid #cbd5e1;color:#475569;font-weight:900;font-size:0.8rem;">取消</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="hidden"></div>
+
+  <script>
+    // =========================================================================
+    // 🔧【專屬 Firebase 雲端存檔設定（zoe-math-96dbc）】
+    // =========================================================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyDsHDbK5aRj-MjrcPHBkMAPen1u1GjTf1A",
+      authDomain: "zoe-math-96dbc.firebaseapp.com",
+      projectId: "zoe-math-96dbc",
+      storageBucket: "zoe-math-96dbc.firebasestorage.app",
+      messagingSenderId: "1004277488880",
+      appId: "1:1004277488880:web:37ddb956829b2bcb4bb635"
+    };
+    // =========================================================================
+
+    document.addEventListener('DOMContentLoaded', () => {
+      'use strict';
+
+      // 本機快取防呆
+      const SafeStorage = (() => {
+        const mem = {};
+        let ok = false;
+        try {
+          localStorage.setItem('__hh_test__', '1');
+          localStorage.removeItem('__hh_test__');
+          ok = true;
+        } catch (e) {}
+        return {
+          get(k) { try { return ok ? localStorage.getItem(k) : (mem[k] ?? null); } catch (e) { return mem[k] ?? null; } },
+          set(k, v) { mem[k] = String(v); try { if (ok) localStorage.setItem(k, String(v)); } catch (e) {} }
+        };
+      })();
+      const LOCAL_KEY = 'haohao_magic_candy_zoe_v1';
+
+      // 雲端同步核心狀態
+      let db = null, auth = null, currentUser = null, cloudEnabled = false, unsubCloud = null, saveTimer = null, isApplyingRemote = false;
+      let authMode = 'login';
+      let db = null, auth = null, currentUser = null, cloudEnabled = false, unsubCloud = null, saveTimer = null, isApplyingRemote = false;
+
+      function setCloudUI(state, text) {
+        const b = $('cloudBadge');
+        if (!b) return;
+        b.textContent = text;
+        if (state === 'ok') { b.style.background = '#ecfdf5'; b.style.borderColor = '#a7f3d0'; b.style.color = '#047857'; }
+        else if (state === 'sync') { b.style.background = '#fffbeb'; b.style.borderColor = '#fde68a'; b.style.color = '#b45309'; }
+        else { b.style.background = '#f1f5f9'; b.style.borderColor = '#cbd5e1'; b.style.color = '#475569'; }
+      }
+
+      const GM_LBL = { mul: '九九乘法', div: '除法找商', boss: '雙重魔王' };
+
+      const PETS = {
+        cat: {
+          id: 'cat', name: '糖果小橘貓', em: '🐱',
+          img: 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=400&q=80',
+          fb: 'https://placehold.co/300x300/ffe4ec/e11d48?text=Cat',
+          pet: ['喵～好舒服喔！再摸我一下！', '喵嗚～好好今天超棒的！'],
+          ok: ['喵！答對了，超厲害！', '太快了吧喵～好崇拜你！'],
+          cb: ['喵哇！連擊發光啦！🔥', '太神了喵！計算小天才！✨'],
+          bad: ['沒關係喵～不扣分，下一題一定行！', '抱抱～記起來就好囉喵！']
+        },
+        rabbit: {
+          id: 'rabbit', name: '草莓小白兔', em: '🐰',
+          img: 'https://images.unsplash.com/photo-1585110396000-c9ffd4e4b308?auto=format&fit=crop&w=400&q=80',
+          fb: 'https://placehold.co/300x300/fff1f5/db2777?text=Rabbit',
+          pet: ['蹦蹦跳～謝謝你摸摸我！', '最喜歡跟好好一起冒險了！'],
+          ok: ['耶！像兔子一樣快！🐇', '跳高高慶祝～你答對囉！'],
+          cb: ['哇！超級連擊光束！🌟', '連對停不下來啦！🔥'],
+          bad: ['別氣餒不扣分～小兔子陪你再試一次！', '慢慢來沒關係，下次秒殺它！']
+        },
+        dino: {
+          id: 'dino', name: '寫實霸王龍', em: '🦖',
+          img: 'https://images.unsplash.com/photo-1525877442103-5ddb2089b2bb?auto=format&fit=crop&w=400&q=80',
+          fb: 'https://placehold.co/300x300/ecfdf5/059669?text=Dino',
+          pet: ['嗷嗚～摸頭力量滿滿！', '恐龍吼叫幫你加油！衝呀！'],
+          ok: ['吼！超強一擊答對了！💥', '恐龍認證：極速神手！'],
+          cb: ['嗷嗚！！連擊能量大爆發！🔥', '無敵恐龍連擊啟動！⚡'],
+          bad: ['嗷～不扣分！下一題討回來！', '恐龍給你打氣，別怕再來！']
+        },
+        dog: {
+          id: 'dog', name: '布丁小萌犬', em: '🐶',
+          img: 'https://images.unsplash.com/photo-1543466835-00a7907e9de1?auto=format&fit=crop&w=400&q=80',
+          fb: 'https://placehold.co/300x300/fef9c3/d97706?text=Dog',
+          pet: ['汪汪！搖尾巴超開心！', '摸摸頭～我最喜歡好好啦！'],
+          ok: ['汪汪！答對了真聰明！', '尾巴搖到飛起來！神速過關！'],
+          cb: ['汪嗚！！超猛連擊閃亮亮！✨', '全場最速冠軍汪！🔥'],
+          bad: ['汪～不扣分沒事的，我陪你加油！', '記住這題下次就全對！']
+        }
+      };
+
+      const PET_LVS = [
+        { lv: 1, min: 0, t: '萌芽小夥伴', top: '', side: '🌱', cls: '' },
+        { lv: 2, min: 20, t: '進階萌夥伴', top: '', side: '🎀', cls: 'lv2' },
+        { lv: 3, min: 50, t: '魔法星導師', top: '', side: '🪄', cls: 'lv3' },
+        { lv: 4, min: 100, t: '傳奇皇冠夥伴', top: '👑', side: '✨', cls: 'lv4' }
+      ];
+
+      const THEMES = {
+        classic: { id: 'classic', name: '經典糖果屋', em: '🍬', cls: 'theme-classic', dark: false, desc: '溫暖粉橘糖果風', req: '預設免費解鎖', ok: () => true },
+        strawberry: { id: 'strawberry', name: '粉紅草莓屋', em: '🍓', cls: 'theme-strawberry', dark: false, desc: '夢幻草莓粉紅風', req: '累計答對 15 題免費解鎖', ok: () => st.pet.ok >= 15 },
+        starlight: { id: 'starlight', name: '星空魔法屋', em: '🌌', cls: 'theme-starlight', dark: true, desc: '深邃紫藍星光風', req: '累計答對 40 題或 1 顆超新星免費解鎖', ok: () => st.pet.ok >= 40 || st.star >= 10 },
+        rainbow: { id: 'rainbow', name: '夢幻彩虹城堡', em: '🏰', cls: 'theme-rainbow', dark: false, desc: '繽紛彩虹夢幻城堡', req: '累計答對 80 題免費解鎖', ok: () => st.pet.ok >= 80 }
+      };
+
+      // Web Audio 音效 (try/catch 保護)
+      const SFX = {
+        ctx: null, muted: false, unlocked: false,
+        unlock() {
+          if (this.unlocked && this.ctx && this.ctx.state === 'running') return;
+          try {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return;
+            if (!this.ctx) this.ctx = new AC();
+            if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+            const b = this.ctx.createBuffer(1, 1, 22050), s = this.ctx.createBufferSource();
+            s.buffer = b; s.connect(this.ctx.destination); s.start(0); this.unlocked = true;
+          } catch (e) {}
+        },
+        tone(f, d, tp = 'sine', off = 0, v = 0.13) {
+          if (this.muted) return;
+          this.unlock();
+          if (!this.ctx) return;
+          try {
+            const now = this.ctx.currentTime + off, o = this.ctx.createOscillator(), g = this.ctx.createGain();
+            o.type = tp; o.frequency.setValueAtTime(f, now);
+            g.gain.setValueAtTime(0.001, now); g.gain.exponentialRampToValueAtTime(v, now + 0.015);
+            g.gain.exponentialRampToValueAtTime(0.001, now + d);
+            o.connect(g); g.connect(this.ctx.destination); o.start(now); o.stop(now + d + 0.03);
+          } catch (e) {}
+        },
+        click() { this.tone(620, 0.04, 'triangle', 0, 0.07); },
+        pet() { this.tone(740, 0.08, 'sine', 0, 0.12); this.tone(987, 0.12, 'sine', 0.07, 0.13); },
+        ok(isSt) {
+          if (isSt) [523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.16, 'triangle', i * 0.045, 0.13));
+          else { this.tone(587, 0.1, 'sine', 0, 0.13); this.tone(880, 0.16, 'sine', 0.07, 0.15); }
+        },
+        bad() { this.tone(240, 0.13, 'sawtooth', 0, 0.08); this.tone(180, 0.18, 'sawtooth', 0.1, 0.08); },
+        tout() { this.tone(440, 0.09, 'triangle', 0, 0.1); this.tone(330, 0.14, 'triangle', 0.09, 0.1); },
+        evo(isSt) { (isSt ? [523, 659, 784, 1046, 1318, 1568] : [523, 659, 784, 1046]).forEach((f, i) => this.tone(f, 0.24, 'triangle', i * 0.07, 0.16)); }
+      };
+
+      // 狀態
+      const st = {
+        candy: 0, star: 0, hist: [], weak: {}, spd: {},
+        daily: { last: '', streak: 0, rounds: 0, claimed: false },
+        pet: { id: 'cat', ok: 0 }, pimg: {}, theme: 'classic',
+        gm: 'mul', sc: 'standard', tm: 3, autoSub: true, evoMode: 'manual'
+      };
+      let view = 'home', isRetry = false, qs = [], revCache = [], idx = 0;
+      let rBase = 0, rC5 = 0, c5Done = false, combo = 0;
+      let qStart = 0, timedOut = false, locked = false, tInt = null;
+      let evoQ = [], evoOpen = false, evoUnlock = 0, evoCb = null, evoAInt = null, evoATo = null;
+      let upPetId = null, pendRst = null, toastTo = null;
+
+      const $ = (id) => document.getElementById(id);
+      const isSt = () => st.tm === 3;
+      const pick = (a) => a[Math.floor(Math.random() * a.length)];
+      const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+      const yestStr = () => { const d = new Date(Date.now() - 86400000); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+
+      function toast(m) {
+        const t = $('toast'); t.textContent = m; t.classList.remove('hidden');
+        clearTimeout(toastTo); toastTo = setTimeout(() => t.classList.add('hidden'), 2300);
+      }
+      function setImg(img, u, fb) { img.onerror = () => { img.onerror = null; img.src = fb; }; img.src = u; }
+
+      function applyStateData(d) {
+        if (!d || typeof d !== 'object') return;
+        st.candy = Math.max(0, parseInt(d.candy, 10) || 0);
+        st.star = Math.max(0, parseInt(d.star, 10) || 0);
+        st.hist = Array.isArray(d.hist) ? d.hist : [];
+        st.weak = (d.weak && typeof d.weak === 'object') ? d.weak : {};
+        st.spd = (d.spd && typeof d.spd === 'object') ? d.spd : {};
+        if (d.daily && typeof d.daily === 'object') {
+          st.daily = { last: d.daily.last || '', streak: +d.daily.streak || 0, rounds: +d.daily.rounds || 0, claimed: !!d.daily.claimed };
+        }
+        if (d.pet && typeof d.pet === 'object') {
+          if (PETS[d.pet.id]) st.pet.id = d.pet.id;
+          st.pet.ok = Math.max(0, +d.pet.ok || 0);
+        }
+        st.pimg = (d.pimg && typeof d.pimg === 'object') ? d.pimg : {};
+        if (d.theme && THEMES[d.theme] && THEMES[d.theme].ok()) st.theme = d.theme;
+        if (d.evoMode === 'manual' || d.evoMode === 'auto') st.evoMode = d.evoMode;
+        if (typeof d.autoSub === 'boolean') st.autoSub = d.autoSub;
+      }
+
+      function refreshAllUI() {
+        applyTheme(st.theme, false);
+        renderVaults();
+        renderPet();
+        renderDaily();
+        renderSel();
+        renderPrefs();
+        renderHist();
+      }
+
+      function resetLocalState() {
+        st.candy = 0; st.star = 0; st.hist = []; st.weak = {}; st.spd = {};
+        st.daily = { last: '', streak: 0, rounds: 0, claimed: false };
+        st.pet = { id: 'cat', ok: 0 }; st.pimg = {}; st.theme = 'classic';
+        st.evoMode = 'manual'; st.autoSub = true;
+      }
+
+      function save() {
+        try {
+          SafeStorage.set(LOCAL_KEY, JSON.stringify({
+            candy: st.candy, star: st.star, hist: st.hist, weak: st.weak, spd: st.spd,
+            daily: st.daily, pet: st.pet, pimg: st.pimg, theme: st.theme,
+            evoMode: st.evoMode, autoSub: st.autoSub
+          }));
+        } catch (e) {}
+        pushToCloud(false);
+      }
+
+      async function pushToCloud(immediate = false) {
+        if (!cloudEnabled || !currentUser || !db || isApplyingRemote) return;
+        const doWrite = async () => {
+          if (!currentUser) return;
+          setCloudUI('sync', '☁️ 同步中...');
+          try {
+            await db.collection('users').doc(currentUser.uid).set({
+              candy: st.candy, star: st.star, hist: st.hist, weak: st.weak, spd: st.spd,
+              daily: st.daily, pet: st.pet, pimg: st.pimg, theme: st.theme,
+              evoMode: st.evoMode, autoSub: st.autoSub, updatedAt: Date.now()
+            }, { merge: true });
+            setCloudUI('ok', '☁️ 雲端已同步');
+          } catch (e) {
+            setCloudUI('off', '📱 暫時離線');
+          }
+        };
+        if (saveTimer) clearTimeout(saveTimer);
+        if (immediate) await doWrite();
+        else saveTimer = setTimeout(doWrite, 250);
+      }
+
+      function showGateErr(msg) {
+        const el = $('gateErr');
+        if (!msg) { el.classList.add('hidden'); el.textContent = ''; return; }
+        el.textContent = msg;
+        el.classList.remove('hidden');
+      }
+
+      function mapAuthErr(err) {
+        const c = (err && err.code) || '';
+        if (c === 'auth/invalid-email') return '電子郵件格式不正確，請重新檢查。';
+        if (c === 'auth/weak-password') return '密碼強度不足，請設定至少 6 個字元。';
+        if (c === 'auth/email-already-in-use') return '這個電子郵件已經註冊過了，請直接切換到「登入帳號」。';
+        if (c === 'auth/user-not-found' || c === 'auth/wrong-password' || c === 'auth/invalid-credential') return '帳號或密碼錯誤，請再試一次。';
+        if (c === 'auth/too-many-requests') return '嘗試次數過多，請稍後幾分鐘再試。';
+        if (c === 'auth/unauthorized-domain') return '此網址尚未加入 Firebase 授權網域，請至 Authentication ➔ Settings 新增。';
+        if (c === 'auth/operation-not-allowed') return '請先到 Firebase Console 的 Authentication 開啟 Google 與電子郵件登入方式。';
+        return '登入失敗，請檢查網路連線後再試一次。';
+      }
+
+      function initCloud() {
+        try {
+          if (typeof firebase === 'undefined') throw new Error('SDK missing');
+          if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+          auth = firebase.auth();
+          db = firebase.firestore();
+          cloudEnabled = true;
+
+          auth.onAuthStateChanged(async (user) => {
+            if (unsubCloud) { unsubCloud(); unsubCloud = null; }
+            currentUser = user;
+            $('gateLoading').classList.add('hidden');
+
+            if (!user) {
+              stopTimer();
+              resetLocalState();
+              $('appContainer').classList.add('hidden');
+              $('loginGate').classList.remove('hidden');
+              $('gateBody').classList.remove('hidden');
+              showGateErr('');
+              return;
+            }
+
+            // 已登入：隱藏登入鎖，顯示遊戲主畫面
+            const label = user.displayName || user.email || '魔法冒險家';
+            $('userTag').textContent = `👤 ${label} · 雲端同步保護中`;
+            $('cfgUserLbl').textContent = label.length > 14 ? label.slice(0, 14) + '…' : label;
+            $('loginGate').classList.add('hidden');
+            $('appContainer').classList.remove('hidden');
+            setCloudUI('sync', '☁️ 載入進度...');
+
+            const docRef = db.collection('users').doc(user.uid);
+            unsubCloud = docRef.onSnapshot((snap) => {
+              if (snap.exists) {
+                isApplyingRemote = true;
+                applyStateData(snap.data());
+                refreshAllUI();
+                isApplyingRemote = false;
+              } else {
+                resetLocalState();
+                refreshAllUI();
+                pushToCloud(true);
+              }
+              setCloudUI('ok', '☁️ 雲端已同步');
+            }, () => {
+              setCloudUI('off', '📱 同步受限（請確認 Firestore 規則）');
+            });
+          });
+        } catch (e) {
+          $('gateLoading').classList.add('hidden');
+          $('gateBody').classList.remove('hidden');
+          showGateErr('無法連線至雲端服務，請重新整理網頁或檢查網路連線。');
+        }
+      }
+
+      // 主題與寶庫
+      function applyTheme(id, shouldSave = true) {
+        const t = THEMES[id] || THEMES.classic; st.theme = t.id;
+        document.body.classList.remove('theme-classic', 'theme-strawberry', 'theme-starlight', 'theme-rainbow');
+        document.body.classList.add(t.cls);
+        syncHeader(); if (shouldSave) save();
+      }
+      function syncHeader() {
+        const s = isSt();
+        document.body.classList.toggle('star-night-override', s);
+        document.body.classList.toggle('dark-hd', s || (THEMES[st.theme] && THEMES[st.theme].dark));
+      }
+      function renderVaults() {
+        const s = st.star, s1 = s % 10;
+        $('sTotal').textContent = s; $('sT4').textContent = Math.floor(s / 1000);
+        $('sT3').textContent = Math.floor((s % 1000) / 100); $('sT2').textContent = Math.floor((s % 100) / 10); $('sT1').textContent = s1;
+        $('sNext').textContent = `還差 ${10 - s1} 顆（${s1}/10）`; $('sBar').style.width = `${s1 * 10}%`;
+
+        const c = st.candy, c1 = c % 10;
+        $('cTotal').textContent = c; $('cT4').textContent = Math.floor(c / 1000);
+        $('cT3').textContent = Math.floor((c % 1000) / 100); $('cT2').textContent = Math.floor((c % 100) / 10); $('cT1').textContent = c1;
+        $('cNext').textContent = `還差 ${10 - c1} 顆（${c1}/10）`; $('cBar').style.width = `${c1 * 10}%`;
+      }
+
+      // 寵物系統
+      const petPhoto = (id) => st.pimg[id] || (PETS[id] || PETS.cat).img;
+      function petLv(ok) {
+        let cur = PET_LVS[0], nxt = PET_LVS[1];
+        for (let i = PET_LVS.length - 1; i >= 0; i--) { if (ok >= PET_LVS[i].min) { cur = PET_LVS[i]; nxt = PET_LVS[i + 1] || null; break; } }
+        return { cur, nxt };
+      }
+      function renderPet() {
+        const p = PETS[st.pet.id] || PETS.cat, { cur, nxt } = petLv(st.pet.ok), u = petPhoto(p.id);
+        setImg($('hPetImg'), u, p.fb); $('hPetBtn').className = `pet-av ${cur.cls}`;
+        $('hPetTop').textContent = cur.top; $('hPetSide').textContent = cur.side;
+        $('hPetName').textContent = p.name; $('hPetLv').textContent = `Lv.${cur.lv} ${cur.t}`;
+        $('hTotalOk').textContent = st.pet.ok;
+        if (nxt) {
+          $('hPetNext').textContent = `再答對 ${nxt.min - st.pet.ok} 題升級 Lv.${nxt.lv}！`;
+          $('hPetBar').style.width = `${Math.min(100, Math.round(((st.pet.ok - cur.min) / (nxt.min - cur.min)) * 100))}%`;
+        } else { $('hPetNext').textContent = '👑 已達最高傳奇等級！'; $('hPetBar').style.width = '100%'; }
+        setImg($('gPetImg'), u, p.fb); $('gPetBtn').className = `pet-av ${cur.cls}`;
+        $('gPetTop').textContent = cur.top; $('gPetSide').textContent = cur.side;
+      }
+      function hearts(box) {
+        ['💖', '💕', '✨'].forEach((h, i) => {
+          const s = document.createElement('span'); s.className = 'heart'; s.textContent = h;
+          s.style.left = `${30 + i * 20}%`; s.style.top = '8%'; box.appendChild(s);
+          setTimeout(() => s.remove(), 820);
+        });
+      }
+      function reactPet(tp) {
+        const p = PETS[st.pet.id] || PETS.cat;
+        const btn = view === 'playing' ? $('gPetBtn') : $('hPetBtn');
+        const txt = view === 'playing' ? $('gPetSay') : $('hPetBubble');
+        btn.classList.remove('anim-jump', 'anim-shake'); void btn.offsetWidth;
+        if (tp === 'pet') { SFX.pet(); btn.classList.add('anim-jump'); hearts(btn); txt.textContent = pick(p.pet); }
+        else if (tp === 'ok') { btn.classList.add('anim-jump'); hearts(btn); txt.textContent = pick(p.ok); }
+        else if (tp === 'cb') { btn.classList.add('anim-jump'); hearts(btn); txt.textContent = pick(p.cb); }
+        else { btn.classList.add('anim-shake'); txt.textContent = pick(p.bad); }
+      }
+
+      // 每日打卡
+      function syncDaily() {
+        const t = todayStr(), y = yestStr();
+        if (st.daily.last !== t) { if (st.daily.last !== y) st.daily.streak = 0; st.daily.rounds = 0; st.daily.claimed = false; }
+      }
+      function renderDaily() {
+        syncDaily();
+        const r = Math.min(st.daily.rounds, 3);
+        $('dStreak').textContent = `🔥 連續 ${st.daily.streak} 天`;
+        $('dBar').style.width = `${(r / 3) * 100}%`;
+        const b = $('chestBtn');
+        if (st.daily.claimed) { $('dText').textContent = `今日已完成 ${st.daily.rounds} 回合 · 已領取！`; b.disabled = true; b.className = 'chest-btn claimed'; b.textContent = '✅ 已領取'; }
+        else if (st.daily.rounds >= 3) { $('dText').textContent = `已完成 ${st.daily.rounds} / 3 回合，快開寶箱！`; b.disabled = false; b.className = 'chest-btn ready cbtn'; b.textContent = '🎁 開啟每日寶箱！'; }
+        else { $('dText').textContent = `今日已完成 ${st.daily.rounds} / 3 回合`; b.disabled = true; b.className = 'chest-btn locked'; b.textContent = `🎁 還差 ${3 - st.daily.rounds} 回合`; }
+      }
+
+      // 獎勵與進化暫停佇列
+      function addReward(amt) {
+        if (amt <= 0) return null;
+        if (isSt()) {
+          const prev = st.star, next = prev + amt; st.star = next; save(); renderVaults();
+          if (Math.floor(next / 1000) > Math.floor(prev / 1000)) return { isSt: true, fEm: '🏆', fTx: '10 座銀河獎盃', tEm: '🦄', tTx: '1 隻獨角獸', title: '傳說獨角獸誕生！', desc: '3秒極速突破 1000 顆星鑽！' };
+          if (Math.floor(next / 100) > Math.floor(prev / 100)) return { isSt: true, fEm: '🌟', fTx: '10 顆超新星', tEm: '🏆', tTx: '1 座銀河獎盃', title: '合成 1 座銀河獎盃！', desc: '10 顆超新星合體成功！' };
+          if (Math.floor(next / 10) > Math.floor(prev / 10)) return { isSt: true, fEm: '💎', fTx: '10 顆星鑽', tEm: '🌟', tTx: '1 顆超新星', title: '合成 1 顆超新星！', desc: '10 顆星鑽能量爆發，並免費解鎖星空魔法屋！' };
+        } else {
+          const prev = st.candy, next = prev + amt; st.candy = next; save(); renderVaults();
+          if (Math.floor(next / 1000) > Math.floor(prev / 1000)) return { isSt: false, fEm: '🍰', fTx: '10 個蛋糕', tEm: '👑', tTx: '1 頂王冠', title: '合成 1 頂糖果王冠！', desc: '糖果屋小王者誕生！' };
+          if (Math.floor(next / 100) > Math.floor(prev / 100)) return { isSt: false, fEm: '🍭', fTx: '10 支棒棒糖', tEm: '🍰', tTx: '1 個蛋糕', title: '合成 1 個糖果蛋糕！', desc: '香噴噴的糖果蛋糕出爐！' };
+          if (Math.floor(next / 10) > Math.floor(prev / 10)) return { isSt: false, fEm: '🍬', fTx: '10 顆小糖果', tEm: '🍭', tTx: '1 支棒棒糖', title: '合成 1 支大棒棒糖！', desc: '繼續收集更多棒棒糖吧！' };
+        }
+        return null;
+      }
+      function confetti(n = 28) {
+        const cols = ['#facc15', '#c084fc', '#38bdf8', '#fb7185', '#34d399'];
+        for (let i = 0; i < n; i++) {
+          const d = document.createElement('div'); d.className = 'conf';
+          d.style.left = `${Math.random() * 100}vw`; d.style.width = '8px'; d.style.height = '12px';
+          d.style.background = cols[i % cols.length]; d.style.setProperty('--d', `${1.3 + Math.random()}s`);
+          document.body.appendChild(d); setTimeout(() => d.remove(), 2500);
+        }
+      }
+      function clearEvoT() { if (evoAInt) { clearInterval(evoAInt); evoAInt = null; } if (evoATo) { clearTimeout(evoATo); evoATo = null; } }
+      function runCelebs(items, done) {
+        if (!items || !items.length) { if (done) done(); return; }
+        evoQ = [...items]; evoCb = done; nextCeleb();
+      }
+      function nextCeleb() {
+        if (!evoQ.length) { const cb = evoCb; evoCb = null; if (cb) cb(); return; }
+        const inf = evoQ.shift();
+        stopTimer(); clearEvoT(); evoOpen = true; evoUnlock = performance.now() + 450;
+        SFX.evo(inf.isSt); confetti(inf.isSt ? 38 : 26);
+
+        $('evoCard').className = `ecard ${inf.isSt ? 'st' : 'cd'}`;
+        $('evoPause').textContent = view === 'playing' ? '⏸️ 題目計時已暫停' : '✨ 恭喜達成里程碑';
+        $('evoTag').textContent = inf.tag || '✨ 進化成功！ ✨';
+        $('evoTitle').textContent = inf.title; $('evoDesc').textContent = inf.desc;
+        if (inf.photo) {
+          $('eFromEm').classList.add('hidden'); $('eToEm').classList.add('hidden');
+          setImg($('eFromImg'), inf.photo, inf.fb || ''); setImg($('eToImg'), inf.photo, inf.fb || '');
+          $('eFromImg').classList.remove('hidden'); $('eToImg').classList.remove('hidden');
+        } else {
+          $('eFromImg').classList.add('hidden'); $('eToImg').classList.add('hidden');
+          $('eFromEm').classList.remove('hidden'); $('eToEm').classList.remove('hidden');
+          $('eFromEm').textContent = inf.fEm; $('eToEm').textContent = inf.tEm;
+        }
+        $('eFromTx').textContent = inf.fTx; $('eToTx').textContent = inf.tTx;
+        $('evoContBtn').textContent = inf.btn || (evoQ.length ? '還有下一個驚喜 ▶' : (view === 'playing' && idx + 1 >= qs.length ? '查看本回成績 ▶' : '太棒了！繼續下一題 ▶'));
+        $('evoModal').classList.remove('hidden');
+
+        if (st.evoMode === 'auto' && !inf.chest) {
+          $('evoAutoWrap').classList.remove('hidden'); $('evoAutoBar').style.width = '100%';
+          const t0 = performance.now();
+          evoAInt = setInterval(() => { $('evoAutoBar').style.width = `${Math.max(0, 100 - ((performance.now() - t0) / 2500) * 100)}%`; }, 35);
+          evoATo = setTimeout(() => closeEvo(true), 2500);
+        } else { $('evoAutoWrap').classList.add('hidden'); }
+      }
+      function closeEvo(force = false) {
+        if (!evoOpen || (!force && performance.now() < evoUnlock)) return;
+        clearEvoT(); evoOpen = false; $('evoModal').classList.add('hidden'); SFX.click(); nextCeleb();
+      }
+
+      // 弱點與題庫
+      function logWeak(k, bad, sec) {
+        if (!st.weak[k]) st.weak[k] = { w: 0, t: 0, c: 0 };
+        st.weak[k].c++; st.weak[k].t += sec; if (bad) st.weak[k].w++;
+        save();
+      }
+      function sortedWeak(pre = null) {
+        return Object.entries(st.weak).filter(([k, v]) => v.c > 0 && (!pre || k.startsWith(pre)))
+          .map(([k, v]) => ({ k, w: v.w, avg: v.t / v.c, sc: v.w * 4.5 + v.t / v.c })).sort((a, b) => b.sc - a.sc);
+      }
+      function shuf(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+      function mkMul(a, b) { return { tp: 'mul', a, b, ans: a * b, wk: `mul:${a}×${b}`, u: '', st: null, el: 0 }; }
+      function mkDiv(d) { const q = Math.floor(Math.random() * 9) + 1, r = Math.floor(Math.random() * d); return { tp: 'div', a: d * q + r, b: d, ans: q, rem: r, prod: d * q, wk: `div:÷${d}`, u: '', st: null, el: 0 }; }
+      function buildMul(sc, n) {
+        const res = [], used = new Set();
+        if (sc === 'weakness') {
+          for (const it of sortedWeak('mul:')) {
+            if (res.length >= n) break;
+            const [a, b] = it.k.replace('mul:', '').split('×').map(Number);
+            if (a && b && !used.has(it.k)) { used.add(it.k); res.push(mkMul(a, b)); }
+          }
+        }
+        const mn = sc === 'full' ? 1 : (sc === 'standard' ? 2 : 6), pool = [];
+        for (let a = mn; a <= 9; a++) for (let b = mn; b <= 9; b++) if (!used.has(`mul:${a}×${b}`)) pool.push(mkMul(a, b));
+        shuf(pool); while (res.length < n && pool.length) res.push(pool.pop());
+        return shuf(res);
+      }
+      function buildDiv(sc, n) {
+        const res = [], used = new Set();
+        const pref = sc === 'weakness' ? sortedWeak('div:').map(it => +it.k.replace('div:÷', '')).filter(Boolean) : [];
+        const fb = (sc === 'hard' || sc === 'weakness') ? [6, 7, 8, 9] : [2, 3, 4, 5, 6, 7, 8, 9];
+        let g = 0;
+        while (res.length < n && g++ < 200) {
+          const d = (pref.length && res.length < Math.min(n, pref.length * 2)) ? pref[res.length % pref.length] : pick(fb);
+          const q = mkDiv(d), sig = `${q.a}÷${q.b}`;
+          if (!used.has(sig)) { used.add(sig); res.push(q); }
+        }
+        return shuf(res);
+      }
+
+      // 遊戲流程
+      function setView(v) {
+        view = v;
+        $('homeView').classList.toggle('hidden', v !== 'home');
+        $('gameView').classList.toggle('hidden', v !== 'playing');
+        $('resView').classList.toggle('hidden', v !== 'result');
+      }
+      function stopTimer() { if (tInt) { clearInterval(tInt); tInt = null; } }
+      function startRound(retry = false) {
+        SFX.click(); stopTimer(); isRetry = retry && revCache.length > 0;
+        qs = isRetry ? shuf(revCache.map(q => ({ ...q, u: '', st: null, el: 0 })))
+          : (st.gm === 'mul' ? buildMul(st.sc, 10) : st.gm === 'div' ? buildDiv(st.sc, 10) : shuf([...buildMul(st.sc, 5), ...buildDiv(st.sc, 5)]));
+        idx = 0; rBase = 0; rC5 = 0; c5Done = false; combo = 0; locked = false;
+        $('rTag').classList.toggle('hidden', !isRetry); $('cBadge').classList.add('hidden'); $('cBanner').classList.add('hidden');
+        $('rGain').textContent = `本局：+0 ${isSt() ? '💎' : '🍬'}`;
+        $('entBtn').className = `nk ent cbtn ${isSt() ? 'st' : ''}`;
+        $('gPetSay').textContent = `${(PETS[st.pet.id] || PETS.cat).name}幫你加油！衝呀！✨`;
+        setView('playing'); loadQ();
+      }
+      function loadQ() {
+        const q = qs[idx]; locked = false; timedOut = false;
+        $('qCnt').textContent = `第 ${idx + 1} / ${qs.length} 題`;
+        $('nA').textContent = q.a; $('nB').textContent = q.b;
+        $('aInp').value = ''; $('aInp').disabled = false; $('aHint').innerHTML = '';
+        if (q.tp === 'div') {
+          $('qType').textContent = '➗ 除法找商'; $('qType').style.background = '#ccfbf1'; $('qType').style.color = '#0f766e';
+          $('op').textContent = '÷'; $('op').style.color = '#0d9488';
+          $('divHint').textContent = `${q.b} × □ ≤ ${q.a}（輸入最大商）`; $('divHint').classList.remove('hidden');
+        } else {
+          $('qType').textContent = '✖️ 九九乘法'; $('qType').style.background = '#e0e7ff'; $('qType').style.color = '#4338ca';
+          $('op').textContent = '×'; $('op').style.color = isSt() ? '#7c3aed' : '#f43f5e';
+          $('divHint').classList.add('hidden');
+        }
+        $('qBox').className = `qbox ${isSt() ? 'st' : ''}`;
+        if (window.innerWidth >= 768) setTimeout(() => $('aInp').focus(), 30);
+
+        stopTimer(); qStart = performance.now();
+        $('tStat').textContent = isSt() ? '⚡ 3秒星鑽極速倒數！' : '⏱️ 限時倒數中...';
+        $('tStat').style.color = isSt() ? '#6d28d9' : '#059669';
+        $('tBar').style.width = '100%'; $('tBar').className = `tbar ${isSt() ? 'st' : ''}`;
+        tInt = setInterval(() => {
+          const rem = Math.max(0, st.tm - (performance.now() - qStart) / 1000), pct = (rem / st.tm) * 100;
+          $('tBar').style.width = `${pct}%`; $('tSec').textContent = `${rem.toFixed(1)} 秒`;
+          if (pct <= 25 && rem > 0) { $('tBar').className = 'tbar danger'; $('tStat').textContent = '🔥 最後衝刺！'; $('tStat').style.color = '#e11d48'; }
+          else if (pct <= 55 && rem > 0) { $('tBar').className = 'tbar warn'; }
+          else if (rem <= 0 && !timedOut) {
+            timedOut = true; SFX.tout(); $('tBar').style.width = '0%'; $('tSec').textContent = '0.0 秒';
+            $('tStat').textContent = '⏰ 時間到囉！（不倒扣，把這題算完吧！）'; $('tStat').style.color = '#d97706';
+          }
+        }, 35);
+      }
+      function checkAuto() {
+        if (!st.autoSub || view !== 'playing' || locked || evoOpen) return;
+        const v = $('aInp').value.trim();
+        if (v !== '' && Number(v) === qs[idx].ans) { locked = true; setTimeout(() => { if (view === 'playing' && !evoOpen) submit(true); }, 75); }
+      }
+      function floatFb(tx, col) {
+        const f = $('ffb'); f.textContent = tx; f.style.color = col; f.className = 'ffb'; void f.offsetWidth; f.classList.add('anim-float');
+      }
+      function submit(fromAuto = false) {
+        if (view !== 'playing' || evoOpen || (locked && !fromAuto)) return;
+        const raw = $('aInp').value.trim(); if (raw === '') return;
+        locked = true; stopTimer(); $('aInp').disabled = true;
+
+        const q = qs[idx], elp = (performance.now() - qStart) / 1000, ok = Number(raw) === q.ans;
+        q.el = elp; q.u = raw;
+        const s = isSt(), ic = s ? '💎' : '🍬', celebs = [];
+        const dMem = q.tp === 'div' ? (q.rem === 0 ? `${q.b}×${q.ans}=${q.prod}（整除）` : `${q.b}×${q.ans}=${q.prod}（餘 ${q.rem}）`) : '';
+        let delay = q.tp === 'div' ? 800 : 520;
+
+        if (ok && !timedOut) {
+          q.st = 'ok'; combo++; rBase++; logWeak(q.wk, false, elp);
+          const pLv = petLv(st.pet.ok).cur.lv; st.pet.ok++; const nLv = petLv(st.pet.ok).cur; save(); renderPet();
+          let gain = 1;
+          if (combo >= 2) { $('cBadge').textContent = `🔥 ${combo}連擊`; $('cBadge').classList.remove('hidden'); reactPet('cb'); }
+          else reactPet('ok');
+          if (combo === 5 && !c5Done && !isRetry) {
+            c5Done = true; rC5 = 1; gain++;
+            $('cBanner').textContent = `🔥 5連擊加碼！額外獲得 +1 ${ic}！`; $('cBanner').classList.remove('hidden');
+            setTimeout(() => $('cBanner').classList.add('hidden'), 2000);
+          }
+          const ev = addReward(gain); if (ev) celebs.push(ev);
+          if (nLv.lv > pLv) {
+            const p = PETS[st.pet.id] || PETS.cat;
+            celebs.push({ isSt: false, tag: '🐾 萌寵升級啦！ 🐾', photo: petPhoto(p.id), fb: p.fb, fTx: `Lv.${pLv}`, tTx: `Lv.${nLv.lv} ${nLv.t}`, title: `${p.name}升級了！`, desc: `累計答對 ${st.pet.ok} 題，獲得新裝飾 ${nLv.top}${nLv.side}！` });
+          }
+          $('qBox').classList.add('ok'); SFX.ok(s);
+          floatFb(`+${gain} ${ic}`, s ? '#7c3aed' : '#059669');
+          $('aHint').innerHTML = `<span style="color:${s ? '#6d28d9' : '#059669'};">✨ ${q.tp === 'div' ? dMem + ' · ' : '答對了！'}${elp.toFixed(1)}秒</span>`;
+        } else if (ok && timedOut) {
+          q.st = 'tout'; combo = 0; $('cBadge').classList.add('hidden'); logWeak(q.wk, true, elp); reactPet('bad'); SFX.bad();
+          floatFb('⏰ 超時不扣分', '#d97706'); $('qBox').classList.add('anim-shake');
+          $('aHint').innerHTML = `<span style="color:#d97706;">⏰ 算對囉！下次更快（不倒扣${q.tp === 'div' ? ' · ' + dMem : ''}）</span>`;
+          delay = 920;
+        } else {
+          q.st = 'bad'; combo = 0; $('cBadge').classList.add('hidden'); logWeak(q.wk, true, elp); reactPet('bad'); SFX.bad();
+          floatFb('💪 加油不扣分', '#e11d48'); $('qBox').classList.add('bad', 'anim-shake');
+          $('aHint').innerHTML = q.tp === 'div'
+            ? `<span style="color:#e11d48;">💡 不扣分！商是 <u>${q.ans}</u>（${dMem}）</span>`
+            : `<span style="color:#e11d48;">💡 不扣分！正解是 <u>${q.ans}</u></span>`;
+          delay = 1100;
+        }
+        $('rGain').textContent = `本局：+${rBase + rC5} ${ic}`;
+        setTimeout(() => {
+          if (view !== 'playing') return;
+          const next = () => { if (view !== 'playing') return; idx++; if (idx < qs.length) loadQ(); else finish(); };
+          if (celebs.length) runCelebs(celebs, next); else next();
+        }, delay);
+      }
+
+      function finish() {
+        stopTimer(); setView('result');
+        const s = isSt(), ic = s ? '💎' : '🍬', tot = qs.length;
+        const okN = qs.filter(q => q.st === 'ok').length, acc = Math.round((okN / tot) * 100);
+        const tSum = qs.reduce((a, q) => a + q.el, 0), avg = tSum / tot;
+        revCache = qs.filter(q => q.st !== 'ok');
+
+        let f10 = 0, spdB = 0, spdM = '';
+        if (!isRetry && tot === 10 && okN === 10) {
+          f10 = 2;
+          const sk = `${st.gm}_${st.tm}`, prev = st.spd[sk];
+          if (prev && avg < prev.best) { spdB = 1; spdM = `比紀錄快 ${(prev.best - avg).toFixed(2)} 秒！`; }
+          st.spd[sk] = { best: prev ? Math.min(prev.best, avg) : avg }; save();
+        }
+        const endEv = (f10 + spdB > 0) ? addReward(f10 + spdB) : null;
+        if (!isRetry) {
+          syncDaily(); const td = todayStr(), yd = yestStr();
+          if (st.daily.last !== td) { st.daily.streak = st.daily.last === yd ? st.daily.streak + 1 : 1; st.daily.last = td; }
+          st.daily.rounds++; save(); renderDaily();
+        }
+
+        let rk = { b: 'C', t: '見習冒險家', s: '把錯題再刷一次就會變超快！', bg: '#94a3b8' };
+        if (acc === 100) rk = s ? { b: 'S+', t: '3秒星鑽傳說神手！', s: '滿分通關 3 秒極速！', bg: 'linear-gradient(135deg,#7c3aed,#d946ef,#f59e0b)' } : { b: 'S', t: '糖果屋滿分大師！', s: '100% 全對！準備挑戰 3 秒吧！', bg: '#f59e0b' };
+        else if (acc >= 80) rk = { b: 'A', t: s ? '閃耀星鑽高手' : '棒棒糖計算高手', s: '表現超棒，離滿分只差一點點！', bg: '#10b981' };
+        else if (acc >= 60) rk = { b: 'B', t: '穩健挑戰者', s: '把錯題練熟就能收穫更多！', bg: '#0ea5e9' };
+
+        $('rBadge').textContent = rk.b; $('rBadge').style.background = rk.bg;
+        $('rTitle').textContent = rk.t; $('rSub').textContent = rk.s;
+        if (spdB > 0) { $('spdDesc').textContent = spdM; $('spdAmt').textContent = `+${spdB} ${ic}`; $('spdBan').classList.remove('hidden'); }
+        else $('spdBan').classList.add('hidden');
+
+        $('rAcc').textContent = `${okN}/${tot} (${acc}%)`; $('rTot').textContent = `${tSum.toFixed(1)} 秒`; $('rAvg').textContent = `${avg.toFixed(2)} 秒`;
+        $('bBase').textContent = `+${rBase} ${ic}`;
+        $('bC5R').classList.toggle('hidden', !rC5); $('bC5').textContent = `+${rC5} ${ic}`;
+        $('bF10R').classList.toggle('hidden', !f10); $('bF10').textContent = `+${f10} ${ic}`;
+        $('bSpdR').classList.toggle('hidden', !spdB); $('bSpd').textContent = `+${spdB} ${ic}`;
+        const grand = rBase + rC5 + f10 + spdB;
+        $('bTot').textContent = `+${grand} ${ic}`; $('bTot').style.color = s ? '#6d28d9' : '#059669';
+        $('againBtn').style.background = s ? 'linear-gradient(90deg,#7c3aed,#c026d3,#f59e0b)' : 'linear-gradient(90deg,#fb7185,#f43f5e)';
+        $('againBtn').textContent = s ? '💎 再戰 3秒星鑽' : '🍬 再玩一局';
+
+        if (revCache.length) {
+          $('revSec').classList.remove('hidden'); $('retryBtn').classList.remove('hidden');
+          $('revList').innerHTML = revCache.map(q => `<div class="rev-it"><span>${q.tp === 'div' ? `${q.a}÷${q.b}→商 ${q.ans}` : `${q.a}×${q.b}=${q.ans}`}</span><span style="color:${q.st === 'bad' ? '#e11d48' : '#d97706'};font-size:0.72rem;">${q.st === 'bad' ? `答錯(${q.u})` : `超時(${q.el.toFixed(1)}s)`}</span></div>`).join('');
+        } else { $('revSec').classList.add('hidden'); $('retryBtn').classList.add('hidden'); }
+
+        if (!isRetry) {
+          st.hist.unshift({ t: new Date().toISOString(), m: `${GM_LBL[st.gm]}·${st.tm}秒`, s, acc, avg: +avg.toFixed(2), g: grand });
+          if (st.hist.length > 15) st.hist = st.hist.slice(0, 15);
+          save(); renderHist();
+        }
+        if (endEv) { endEv.btn = '太棒了！查看成績 ▶'; runCelebs([endEv], null); }
+      }
+
+      function renderHist() {
+        if (!st.hist.length) { $('hEmpty').classList.remove('hidden'); $('hWrap').classList.add('hidden'); return; }
+        $('hEmpty').classList.add('hidden'); $('hWrap').classList.remove('hidden');
+        $('hBody').innerHTML = st.hist.map(r => {
+          const d = new Date(r.t), ts = `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+          return `<tr><td style="color:#94a3b8;">${ts}</td><td>${r.m}</td><td>${r.acc}%</td><td>${r.avg.toFixed(2)}s</td><td style="color:${r.s ? '#6d28d9' : '#059669'};">+${r.g} ${r.s ? '💎' : '🍬'}</td></tr>`;
+        }).join('');
+      }
+
+      // 彈窗渲染
+      function renderPetMod() {
+        const { cur } = petLv(st.pet.ok); $('petModOk').textContent = st.pet.ok;
+        const g = $('petGrid'); g.innerHTML = '';
+        Object.values(PETS).forEach(p => {
+          const sel = st.pet.id === p.id, hasC = !!st.pimg[p.id];
+          const c = document.createElement('div'); c.className = `pcard ${sel ? 'sel' : ''}`;
+          c.onclick = () => { st.pet.id = p.id; save(); renderPet(); renderPetMod(); reactPet('pet'); };
+          c.innerHTML = `<div class="pet-av ${cur.cls}" style="width:68px;height:68px;margin:2px auto 6px;"><div class="pet-mask"><img alt="${p.name}"/></div><span class="acc-top">${cur.top}</span><span class="acc-side">${cur.side}</span></div><div style="font-size:0.85rem;font-weight:900;">${p.name} ${sel ? '✅' : ''}</div>`;
+          setImg(c.querySelector('img'), petPhoto(p.id), p.fb);
+          const up = document.createElement('button'); up.type = 'button';
+          up.style.cssText = 'width:100%;margin-top:6px;padding:5px;border-radius:9px;background:#fff;border:1px solid #ddd6fe;color:#6d28d9;font-size:0.7rem;font-weight:900;';
+          up.textContent = '📷 上傳照片';
+          up.onclick = (e) => { e.stopPropagation(); SFX.click(); upPetId = p.id; $('petFile').value = ''; $('petFile').click(); };
+          c.appendChild(up);
+          if (hasC) {
+            const rs = document.createElement('button'); rs.type = 'button';
+            rs.style.cssText = 'width:100%;margin-top:4px;padding:4px;border-radius:8px;background:#f1f5f9;color:#64748b;font-size:0.68rem;font-weight:800;';
+            rs.textContent = '↩️ 恢復預設';
+            rs.onclick = (e) => { e.stopPropagation(); SFX.click(); delete st.pimg[p.id]; save(); renderPet(); renderPetMod(); };
+            c.appendChild(rs);
+          }
+          g.appendChild(c);
+        });
+      }
+      function renderThemeMod() {
+        const g = $('themeGrid'); g.innerHTML = '';
+        Object.values(THEMES).forEach(t => {
+          const unl = t.ok(), cur = st.theme === t.id;
+          const r = document.createElement('div'); r.className = `trow ${cur ? 'cur' : ''}`;
+          r.innerHTML = `<div><div style="font-size:0.9rem;font-weight:900;">${t.em} ${t.name}</div><div style="font-size:0.72rem;color:#64748b;font-weight:700;">${t.desc}</div><div style="font-size:0.7rem;font-weight:900;color:${unl ? '#059669' : '#d97706'};">${unl ? '✅ 已解鎖' : '🔒 ' + t.req}</div></div>`;
+          const b = document.createElement('button'); b.type = 'button';
+          b.style.cssText = 'padding:7px 11px;border-radius:10px;font-size:0.76rem;font-weight:900;flex-shrink:0;';
+          if (cur) { b.disabled = true; b.style.background = '#ede9fe'; b.style.color = '#6d28d9'; b.textContent = '使用中'; }
+          else if (unl) { b.className = 'cbtn'; b.style.background = '#7c3aed'; b.style.color = '#fff'; b.textContent = '套用'; b.onclick = () => { SFX.pet(); applyTheme(t.id); renderThemeMod(); toast(`🏰 已套用「${t.name}」`); }; }
+          else { b.disabled = true; b.style.background = '#e2e8f0'; b.style.color = '#94a3b8'; b.textContent = '未解鎖'; }
+          r.appendChild(b); g.appendChild(r);
+        });
+      }
+      function renderWeakMod() {
+        const ls = sortedWeak().slice(0, 8);
+        $('weakList').innerHTML = ls.length ? ls.map((it, i) => `<div style="display:flex;justify-content:space-between;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:8px 10px;margin-bottom:6px;font-size:0.84rem;font-weight:900;"><span>${i + 1}. ${it.k.replace(/^mul:|^div:/, '')}</span><span style="color:#e11d48;font-size:0.75rem;">錯/超時 ${it.w} 次 · ${it.avg.toFixed(1)}s</span></div>`).join('')
+          : '<div style="text-align:center;padding:18px;color:#94a3b8;font-size:0.82rem;font-weight:700;">還沒有紀錄，先玩幾回合吧！</div>';
+      }
+
+      // 選項與偏好同步
+      function renderSel() {
+        document.querySelectorAll('.gm-opt').forEach(b => b.classList.toggle('a-ind', b.dataset.gm === st.gm));
+        document.querySelectorAll('.sc-opt').forEach(b => b.classList.toggle('a-pk', b.dataset.sc === st.sc));
+        document.querySelectorAll('.tm-opt').forEach(b => {
+          const t = +b.dataset.tm;
+          if (t === 3) b.classList.toggle('a-st', t === st.tm); else b.classList.toggle('a-mt', t === st.tm);
+        });
+        syncHeader();
+        $('mainCard').classList.toggle('star-bd', isSt());
+        $('startBtn').classList.toggle('st', isSt());
+        $('startBtn').textContent = isSt() ? `💎 開始 3秒星鑽挑戰（${GM_LBL[st.gm]}）` : `🍬 開始糖果屋挑戰（${GM_LBL[st.gm]}）`;
+      }
+      function renderPrefs() {
+        document.querySelectorAll('.em-opt').forEach(b => b.classList.toggle('act', b.dataset.em === st.evoMode));
+        $('cfgEvo').textContent = st.evoMode === 'manual' ? '✋ 手動按掉' : '⏱️ 自動 (2.5秒)';
+        $('hAutoSw').classList.toggle('on', st.autoSub);
+        $('gAutoBtn').textContent = st.autoSub ? '⚡ 自動跳題：開' : '⚡ 自動跳題：關';
+        $('cfgAuto').textContent = st.autoSub ? '⚡ 開啟中' : '已關閉';
+        $('muteIco').textContent = SFX.muted ? '🔇' : '🔊';
+        $('cfgSound').textContent = SFX.muted ? '🔇 已靜音' : '🔊 音效開啟';
+      }
+
+      // 綁定事件
+      function bind() {
+        const unl = () => { SFX.unlock(); window.removeEventListener('touchstart', unl); window.removeEventListener('mousedown', unl); };
+        window.addEventListener('touchstart', unl, { passive: true }); window.addEventListener('mousedown', unl, { passive: true });
+
+        const openPet = () => { SFX.click(); renderPetMod(); $('petModal').classList.remove('hidden'); };
+        $('openPetBtn').onclick = openPet; $('hSwitchPet').onclick = openPet;
+        $('closePet').onclick = () => $('petModal').classList.add('hidden');
+        $('petModal').onclick = (e) => { if (e.target === $('petModal')) $('petModal').classList.add('hidden'); };
+        $('petFile').onchange = (e) => {
+          const f = e.target.files && e.target.files[0]; if (!f || !upPetId) return;
+          const r = new FileReader();
+          r.onload = (ev) => {
+            const im = new Image();
+            im.onload = () => {
+              const cv = document.createElement('canvas'); cv.width = 200; cv.height = 200;
+              const m = Math.min(im.width, im.height);
+              cv.getContext('2d').drawImage(im, (im.width - m) / 2, (im.height - m) / 2, m, m, 0, 0, 200, 200);
+              try { st.pimg[upPetId] = cv.toDataURL('image/jpeg', 0.65); st.pet.id = upPetId; save(); renderPet(); renderPetMod(); SFX.pet(); toast('📷 已換上專屬照片並同步雲端！'); } catch (err) {}
+            };
+            im.src = ev.target.result;
+          };
+          r.readAsDataURL(f);
+        };
+
+        $('openThemeBtn').onclick = () => { SFX.click(); renderThemeMod(); $('themeModal').classList.remove('hidden'); };
+        $('closeTheme').onclick = () => $('themeModal').classList.add('hidden');
+        $('themeModal').onclick = (e) => { if (e.target === $('themeModal')) $('themeModal').classList.add('hidden'); };
+
+        $('openWeakBtn').onclick = () => { SFX.click(); renderWeakMod(); $('weakModal').classList.remove('hidden'); };
+        $('closeWeak').onclick = () => $('weakModal').classList.add('hidden');
+        $('weakModal').onclick = (e) => { if (e.target === $('weakModal')) $('weakModal').classList.add('hidden'); };
+        $('goWeakBtn').onclick = () => { $('weakModal').classList.add('hidden'); st.sc = 'weakness'; renderSel(); startRound(false); };
+
+        $('openCfgBtn').onclick = () => { SFX.click(); $('cfmBox').classList.add('hidden'); $('cfgModal').classList.remove('hidden'); };
+        $('closeCfg').onclick = () => $('cfgModal').classList.add('hidden');
+        $('cfgModal').onclick = (e) => { if (e.target === $('cfgModal')) $('cfgModal').classList.add('hidden'); };
+
+        // 強制登入畫面事件
+        const setGateMode = (mode) => {
+          authMode = mode;
+          $('tabLogin').classList.toggle('act', mode === 'login');
+          $('tabReg').classList.toggle('act', mode === 'register');
+          $('gatePassHint').classList.toggle('hidden', mode !== 'register');
+          $('gateSubmitBtn').textContent = mode === 'login' ? '✨ 登入進入糖果屋' : '🎉 註冊並開始冒險';
+          showGateErr('');
+        };
+        $('tabLogin').onclick = () => { SFX.click(); setGateMode('login'); };
+        $('tabReg').onclick = () => { SFX.click(); setGateMode('register'); };
+
+        $('gateGoogleBtn').onclick = async () => {
+          SFX.click(); showGateErr('');
+          if (!auth) { showGateErr('雲端服務尚未就緒，請重新整理。'); return; }
+          const provider = new firebase.auth.GoogleAuthProvider();
+          try {
+            await auth.signInWithPopup(provider);
+          } catch (err) {
+            if (err && (err.code === 'auth/popup-blocked' || err.code === 'auth/operation-not-supported-in-this-environment')) {
+              auth.signInWithRedirect(provider);
+            } else if (err && err.code !== 'auth/popup-closed-by-user') {
+              showGateErr(mapAuthErr(err));
+            }
+          }
+        };
+
+        $('gateForm').onsubmit = async (e) => {
+          e.preventDefault(); SFX.click(); showGateErr('');
+          if (!auth) { showGateErr('雲端服務尚未就緒，請重新整理。'); return; }
+          const email = $('gateEmail').value.trim();
+          const pass = $('gatePass').value;
+          if (!email) { showGateErr('請輸入電子郵件。'); return; }
+          if (pass.length < 6) { showGateErr('密碼至少需要 6 個字元喔！'); return; }
+
+          const btn = $('gateSubmitBtn');
+          btn.disabled = true;
+          try {
+            if (authMode === 'register') {
+              await auth.createUserWithEmailAndPassword(email, pass);
+            } else {
+              await auth.signInWithEmailAndPassword(email, pass);
+            }
+          } catch (err) {
+            showGateErr(mapAuthErr(err));
+          } finally {
+            btn.disabled = false;
+          }
+        };
+
+        const doLogout = async () => {
+          SFX.click();
+          if (auth) {
+            $('cfgModal').classList.add('hidden');
+            await auth.signOut();
+            toast('👋 已安全登出');
+          }
+        };
+        $('googleLogoutBtn').onclick = doLogout;
+        $('cfgLogoutBtn').onclick = doLogout;
+
+        $('syncNowBtn').onclick = async () => {
+          SFX.click();
+          if (!cloudEnabled || !currentUser) { toast('⚠️ 請先登入帳號'); return; }
+          await pushToCloud(true);
+          toast('☁️ 已手動同步最新紀錄至雲端！');
+        };
+
+        const togSound = () => { SFX.muted = !SFX.muted; renderPrefs(); if (!SFX.muted) SFX.click(); };
+        $('muteBtn').onclick = togSound; $('cfgSound').onclick = togSound;
+        const togAuto = () => { SFX.click(); st.autoSub = !st.autoSub; save(); renderPrefs(); };
+        $('hAutoSw').onclick = togAuto; $('gAutoBtn').onclick = togAuto; $('cfgAuto').onclick = togAuto;
+        $('cfgEvo').onclick = () => { SFX.click(); st.evoMode = st.evoMode === 'manual' ? 'auto' : 'manual'; save(); renderPrefs(); };
+
+        $('hPetBtn').onclick = () => reactPet('pet');
+        $('gPetBtn').onclick = () => reactPet('pet');
+        $('chestBtn').onclick = () => {
+          if (st.daily.claimed || st.daily.rounds < 3) return;
+          st.daily.claimed = true; st.candy += 3; st.star += 1; save(); renderVaults(); renderDaily();
+          runCelebs([{ isSt: true, chest: true, tag: '🎁 DAILY CHEST 🎁', fEm: '🎁', fTx: '每日 3 回合', tEm: '💎', tTx: '+3🍬 與 +1💎', title: '每日打卡寶箱開啟！', desc: '恭喜獲得 +3 🍬 與 +1 💎！', btn: '收進寶庫 ▶' }], null);
+        };
+
+        document.querySelectorAll('.gm-opt').forEach(b => b.onclick = () => { SFX.click(); st.gm = b.dataset.gm; renderSel(); });
+        document.querySelectorAll('.sc-opt').forEach(b => b.onclick = () => { SFX.click(); st.sc = b.dataset.sc; renderSel(); });
+        document.querySelectorAll('.tm-opt').forEach(b => b.onclick = () => { SFX.click(); st.tm = +b.dataset.tm; renderSel(); });
+        document.querySelectorAll('.em-opt').forEach(b => b.onclick = () => { SFX.click(); st.evoMode = b.dataset.em; save(); renderPrefs(); });
+
+        $('startBtn').onclick = () => startRound(false);
+        $('againBtn').onclick = () => startRound(false);
+        $('retryBtn').onclick = () => startRound(true);
+        $('homeBtn').onclick = () => setView('home');
+        $('quitBtn').onclick = () => { stopTimer(); setView('home'); };
+        $('evoContBtn').onclick = () => closeEvo(false);
+
+        // 備份碼
+        $('expBtn').onclick = () => {
+          SFX.click();
+          try {
+            const code = btoa(unescape(encodeURIComponent(JSON.stringify({ candy: st.candy, star: st.star, hist: st.hist, weak: st.weak, spd: st.spd, daily: st.daily, pet: st.pet, theme: st.theme }))));
+            $('bkArea').value = code; $('bkArea').select(); $('bkArea').setSelectionRange(0, 99999);
+            document.execCommand('copy'); toast('📋 已匯出並複製備份碼！');
+          } catch (e) { toast('⚠️ 匯出失敗'); }
+        };
+        $('impBtn').onclick = () => {
+          SFX.click();
+          try {
+            const d = JSON.parse(decodeURIComponent(escape(atob($('bkArea').value.trim()))));
+            if (typeof d.candy !== 'number') throw 0;
+            st.candy = d.candy; st.star = d.star || 0; st.hist = d.hist || []; st.weak = d.weak || {}; st.spd = d.spd || {};
+            if (d.daily) st.daily = d.daily; if (d.pet) st.pet = d.pet; if (d.theme && THEMES[d.theme]) st.theme = d.theme;
+            save(); applyTheme(st.theme); renderVaults(); renderPet(); renderDaily(); renderHist(); toast('✅ 備份碼還原成功！');
+          } catch (e) { toast('❌ 備份碼格式不正確'); }
+        };
+
+        // 獨立重置
+        document.querySelectorAll('.rst-btn').forEach(b => b.onclick = () => {
+          SFX.click(); pendRst = b.dataset.rst;
+          const m = { candy: '確定將糖果收藏櫃歸零？', star: '確定將星鑽寶庫歸零？', weak: '確定清除弱點分析？', all: '確定全部重置（含寵物、主題與紀錄）？' };
+          $('cfmMsg').textContent = m[pendRst]; $('cfmBox').classList.remove('hidden');
+        });
+        $('cfmNo').onclick = () => { pendRst = null; $('cfmBox').classList.add('hidden'); };
+        $('cfmYes').onclick = () => {
+          if (pendRst === 'candy') st.candy = 0;
+          else if (pendRst === 'star') st.star = 0;
+          else if (pendRst === 'weak') st.weak = {};
+          else if (pendRst === 'all') { st.candy = 0; st.star = 0; st.hist = []; st.weak = {}; st.spd = {}; st.daily = { last: '', streak: 0, rounds: 0, claimed: false }; st.pet = { id: 'cat', ok: 0 }; st.pimg = {}; st.theme = 'classic'; }
+          save(); applyTheme(st.theme); renderVaults(); renderPet(); renderDaily(); renderHist();
+          $('cfmBox').classList.add('hidden'); pendRst = null; toast('✅ 已完成重置！');
+        };
+
+        // 鍵盤與數字按鍵
+        $('aInp').oninput = (e) => { if (evoOpen) { e.target.value = ''; return; } e.target.value = e.target.value.replace(/[^0-9]/g, ''); checkAuto(); };
+        document.addEventListener('keydown', (e) => {
+          if (evoOpen) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); closeEvo(false); } return; }
+          if (view !== 'playing' || locked) return;
+          const foc = document.activeElement === $('aInp');
+          if (e.key === 'Enter') { e.preventDefault(); submit(); }
+          else if (!foc && /^[0-9]$/.test(e.key) && $('aInp').value.length < 3) { SFX.click(); $('aInp').value += e.key; checkAuto(); }
+          else if (!foc && e.key === 'Backspace') { SFX.click(); $('aInp').value = $('aInp').value.slice(0, -1); }
+        });
+        document.querySelectorAll('.nk').forEach(b => b.onclick = () => {
+          if (view !== 'playing' || locked || evoOpen) return;
+          const k = b.dataset.k;
+          if (k === 'clr') { SFX.click(); $('aInp').value = ''; }
+          else if (k === 'ent') submit();
+          else if ($('aInp').value.length < 3) { SFX.click(); $('aInp').value += k; checkAuto(); }
+        });
+      }
+
+      // 啟動
+      refreshAllUI(); bind(); initCloud();
+    });
+  </script>
+</body>
+</html>
