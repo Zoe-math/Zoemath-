@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>好好的魔法糖果屋：計算極速大冒險（專屬雲端・強制登入正式版）</title>
-  <!-- Firebase v10.12.2 Compat CDN（支援獨立網站免費雲端同步） -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -346,39 +345,31 @@
       <div class="brand-ico" style="width:58px;height:58px;font-size:2rem;margin:0 auto 10px;">🏰</div>
       <h1 style="font-size:1.35rem;font-weight:900;color:#1e293b;">好好的魔法糖果屋</h1>
       <p style="font-size:0.8rem;font-weight:800;color:#f43f5e;margin-top:2px;">計算極速大冒險 · 雲端專屬進度</p>
-
       <div id="gateLoading" style="padding:26px 0;font-size:0.88rem;font-weight:800;color:#6d28d9;">✨ 正在連線魔法雲端，請稍候...</div>
-
       <div id="gateBody" class="hidden">
         <p style="font-size:0.76rem;color:#64748b;font-weight:700;margin-top:10px;">請先登入帳號，您的糖果、星鑽與小寵物進度將永久儲存在雲端！</p>
-
         <button id="gateGoogleBtn" type="button" class="gbtn-google cbtn" style="margin-top:14px;">
           <span style="font-size:1.15rem;">🔑</span> 使用 Google 帳號登入
         </button>
-
         <div style="display:flex;align-items:center;gap:8px;margin:14px 0 4px;color:#94a3b8;font-size:0.74rem;font-weight:800;">
           <span style="flex:1;height:1px;background:#e2e8f0;"></span>或使用電子郵件<span style="flex:1;height:1px;background:#e2e8f0;"></span>
         </div>
-
         <div class="gate-tabs">
           <button id="tabLogin" type="button" class="gtab act">登入帳號</button>
           <button id="tabReg" type="button" class="gtab">註冊新帳號</button>
         </div>
-
         <form id="gateForm" novalidate>
           <input id="gateEmail" type="email" autocomplete="email" placeholder="請輸入電子郵件 (Email)" class="ginp" required />
           <input id="gatePass" type="password" autocomplete="current-password" placeholder="請輸入密碼（至少 6 碼）" class="ginp" required />
           <div id="gatePassHint" class="hidden" style="text-align:left;font-size:0.72rem;color:#64748b;font-weight:700;margin:-4px 0 9px 4px;">💡 密碼請設定至少 6 個字元</div>
           <button id="gateSubmitBtn" type="submit" class="gbtn-submit cbtn">✨ 登入進入糖果屋</button>
         </form>
-
         <div id="gateErr" class="gerr hidden"></div>
       </div>
     </div>
   </div>
 
   <div id="appContainer" class="app hidden">
-    <!-- 頂部導覽 -->
     <header class="header">
       <div class="brand">
         <div class="brand-ico">🏰</div>
@@ -430,9 +421,7 @@
 
     <!-- 主遊戲卡片 -->
     <main id="mainCard" class="card">
-      <!-- 1. 首頁 -->
       <div id="homeView">
-        <!-- 寵物舞台 -->
         <div class="pet-stage">
           <button id="hPetBtn" type="button" class="pet-av" title="摸摸我！">
             <div class="pet-mask"><img id="hPetImg" src="" alt="寵物" /></div>
@@ -450,7 +439,6 @@
           </div>
         </div>
 
-        <!-- 每日打卡 -->
         <div class="daily">
           <div style="flex:1;">
             <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">
@@ -463,7 +451,6 @@
           <button id="chestBtn" type="button" disabled class="chest-btn locked">🎁 還差 3 回合</button>
         </div>
 
-        <!-- 模式 -->
         <div class="grp">
           <label class="sec-lb">1. 選擇挑戰模式（每回合 10 題）</label>
           <div class="g3">
@@ -473,7 +460,6 @@
           </div>
         </div>
 
-        <!-- 範圍 -->
         <div class="grp">
           <label class="sec-lb">2. 選擇題庫範圍</label>
           <div class="g4">
@@ -484,7 +470,6 @@
           </div>
         </div>
 
-        <!-- 限時 -->
         <div class="grp">
           <label class="sec-lb">3. 選擇單題限時標準</label>
           <div class="g4">
@@ -495,7 +480,6 @@
           </div>
         </div>
 
-        <!-- 開關 -->
         <div class="grp g2">
           <div class="spanel pp">
             <div style="font-size:0.74rem;font-weight:900;color:#4c1d95;margin-bottom:5px;">⏸️ 進化畫面模式（期間計時暫停）</div>
@@ -514,7 +498,7 @@
         <div class="safe-note">💖 安心無倒扣：答錯或超時「絕對不倒扣」糖果 🍬 與星鑽 💎，只重置連擊並記錄弱點！</div>
       </div>
 
-      <!-- 2. 遊戲作答區 -->
+      <!-- 遊戲作答區 -->
       <div id="gameView" class="hidden">
         <div class="gtop">
           <div class="pills">
@@ -574,7 +558,7 @@
         </div>
       </div>
 
-      <!-- 3. 結算區 -->
+      <!-- 結算區 -->
       <div id="resView" class="hidden">
         <div style="text-align:center;margin-bottom:14px;">
           <div id="rBadge" class="rbadge" style="background:#f59e0b;">S+</div>
@@ -648,7 +632,7 @@
     </div>
   </div>
 
-  <!-- 🐾 小寵物小屋 -->
+  <!-- 小寵物小屋 -->
   <div id="petModal" class="mbd hidden">
     <div class="mbox">
       <div class="mhead"><h3 style="font-size:1.1rem;font-weight:900;">🐾 小寵物小屋</h3><button id="closePet" type="button" class="xbtn">✕</button></div>
@@ -659,7 +643,7 @@
     </div>
   </div>
 
-  <!-- 🏰 魔法屋裝扮 -->
+  <!-- 魔法屋裝扮 -->
   <div id="themeModal" class="mbd hidden">
     <div class="mbox">
       <div class="mhead"><h3 style="font-size:1.1rem;font-weight:900;">🏰 魔法屋裝扮</h3><button id="closeTheme" type="button" class="xbtn">✕</button></div>
@@ -668,7 +652,7 @@
     </div>
   </div>
 
-  <!-- 📊 弱點分析 -->
+  <!-- 弱點分析 -->
   <div id="weakModal" class="mbd hidden">
     <div class="mbox">
       <div class="mhead"><h3 style="font-size:1.1rem;font-weight:900;">📊 弱點分析 Top 8</h3><button id="closeWeak" type="button" class="xbtn">✕</button></div>
@@ -677,7 +661,7 @@
     </div>
   </div>
 
-  <!-- ⚙️ 設定管理 -->
+  <!-- 設定管理 -->
   <div id="cfgModal" class="mbd hidden">
     <div class="mbox">
       <div class="mhead"><h3 style="font-size:1.1rem;font-weight:900;">⚙️ 設定與獎勵管理</h3><button id="closeCfg" type="button" class="xbtn">✕</button></div>
@@ -715,9 +699,6 @@
   <div id="toast" class="hidden"></div>
 
   <script>
-    // =========================================================================
-    // 🔧【專屬 Firebase 雲端存檔設定（zoe-math-96dbc）】
-    // =========================================================================
     const firebaseConfig = {
       apiKey: "AIzaSyDsHDbK5aRj-MjrcPHBkMAPen1u1GjTf1A",
       authDomain: "zoe-math-96dbc.firebaseapp.com",
@@ -726,12 +707,10 @@
       messagingSenderId: "1004277488880",
       appId: "1:1004277488880:web:37ddb956829b2bcb4bb635"
     };
-    // =========================================================================
 
     document.addEventListener('DOMContentLoaded', () => {
       'use strict';
 
-      // 本機快取防呆
       const SafeStorage = (() => {
         const mem = {};
         let ok = false;
@@ -747,10 +726,8 @@
       })();
       const LOCAL_KEY = 'haohao_magic_candy_zoe_v1';
 
-      // 雲端同步核心狀態
       let db = null, auth = null, currentUser = null, cloudEnabled = false, unsubCloud = null, saveTimer = null, isApplyingRemote = false;
       let authMode = 'login';
-      let db = null, auth = null, currentUser = null, cloudEnabled = false, unsubCloud = null, saveTimer = null, isApplyingRemote = false;
 
       function setCloudUI(state, text) {
         const b = $('cloudBadge');
@@ -816,7 +793,6 @@
         rainbow: { id: 'rainbow', name: '夢幻彩虹城堡', em: '🏰', cls: 'theme-rainbow', dark: false, desc: '繽紛彩虹夢幻城堡', req: '累計答對 80 題免費解鎖', ok: () => st.pet.ok >= 80 }
       };
 
-      // Web Audio 音效 (try/catch 保護)
       const SFX = {
         ctx: null, muted: false, unlocked: false,
         unlock() {
@@ -853,7 +829,6 @@
         evo(isSt) { (isSt ? [523, 659, 784, 1046, 1318, 1568] : [523, 659, 784, 1046]).forEach((f, i) => this.tone(f, 0.24, 'triangle', i * 0.07, 0.16)); }
       };
 
-      // 狀態
       const st = {
         candy: 0, star: 0, hist: [], weak: {}, spd: {},
         daily: { last: '', streak: 0, rounds: 0, claimed: false },
@@ -967,6 +942,13 @@
       }
 
       function initCloud() {
+        const unlockTimer = setTimeout(() => {
+          if (!$('gateLoading').classList.contains('hidden')) {
+            $('gateLoading').classList.add('hidden');
+            $('gateBody').classList.remove('hidden');
+          }
+        }, 4000);
+
         try {
           if (typeof firebase === 'undefined') throw new Error('SDK missing');
           if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
@@ -974,7 +956,12 @@
           db = firebase.firestore();
           cloudEnabled = true;
 
+          auth.getRedirectResult().catch((err) => {
+            if (err && err.code !== 'auth/popup-closed-by-user') showGateErr(mapAuthErr(err));
+          });
+
           auth.onAuthStateChanged(async (user) => {
+            clearTimeout(unlockTimer);
             if (unsubCloud) { unsubCloud(); unsubCloud = null; }
             currentUser = user;
             $('gateLoading').classList.add('hidden');
@@ -989,7 +976,6 @@
               return;
             }
 
-            // 已登入：隱藏登入鎖，顯示遊戲主畫面
             const label = user.displayName || user.email || '魔法冒險家';
             $('userTag').textContent = `👤 ${label} · 雲端同步保護中`;
             $('cfgUserLbl').textContent = label.length > 14 ? label.slice(0, 14) + '…' : label;
@@ -1015,13 +1001,13 @@
             });
           });
         } catch (e) {
+          clearTimeout(unlockTimer);
           $('gateLoading').classList.add('hidden');
           $('gateBody').classList.remove('hidden');
           showGateErr('無法連線至雲端服務，請重新整理網頁或檢查網路連線。');
         }
       }
 
-      // 主題與寶庫
       function applyTheme(id, shouldSave = true) {
         const t = THEMES[id] || THEMES.classic; st.theme = t.id;
         document.body.classList.remove('theme-classic', 'theme-strawberry', 'theme-starlight', 'theme-rainbow');
@@ -1045,7 +1031,6 @@
         $('cNext').textContent = `還差 ${10 - c1} 顆（${c1}/10）`; $('cBar').style.width = `${c1 * 10}%`;
       }
 
-      // 寵物系統
       const petPhoto = (id) => st.pimg[id] || (PETS[id] || PETS.cat).img;
       function petLv(ok) {
         let cur = PET_LVS[0], nxt = PET_LVS[1];
@@ -1083,7 +1068,6 @@
         else { btn.classList.add('anim-shake'); txt.textContent = pick(p.bad); }
       }
 
-      // 每日打卡
       function syncDaily() {
         const t = todayStr(), y = yestStr();
         if (st.daily.last !== t) { if (st.daily.last !== y) st.daily.streak = 0; st.daily.rounds = 0; st.daily.claimed = false; }
@@ -1099,7 +1083,6 @@
         else { $('dText').textContent = `今日已完成 ${st.daily.rounds} / 3 回合`; b.disabled = true; b.className = 'chest-btn locked'; b.textContent = `🎁 還差 ${3 - st.daily.rounds} 回合`; }
       }
 
-      // 獎勵與進化暫停佇列
       function addReward(amt) {
         if (amt <= 0) return null;
         if (isSt()) {
@@ -1164,7 +1147,6 @@
         clearEvoT(); evoOpen = false; $('evoModal').classList.add('hidden'); SFX.click(); nextCeleb();
       }
 
-      // 弱點與題庫
       function logWeak(k, bad, sec) {
         if (!st.weak[k]) st.weak[k] = { w: 0, t: 0, c: 0 };
         st.weak[k].c++; st.weak[k].t += sec; if (bad) st.weak[k].w++;
@@ -1204,7 +1186,6 @@
         return shuf(res);
       }
 
-      // 遊戲流程
       function setView(v) {
         view = v;
         $('homeView').classList.toggle('hidden', v !== 'home');
@@ -1377,7 +1358,6 @@
         }).join('');
       }
 
-      // 彈窗渲染
       function renderPetMod() {
         const { cur } = petLv(st.pet.ok); $('petModOk').textContent = st.pet.ok;
         const g = $('petGrid'); g.innerHTML = '';
@@ -1422,7 +1402,6 @@
           : '<div style="text-align:center;padding:18px;color:#94a3b8;font-size:0.82rem;font-weight:700;">還沒有紀錄，先玩幾回合吧！</div>';
       }
 
-      // 選項與偏好同步
       function renderSel() {
         document.querySelectorAll('.gm-opt').forEach(b => b.classList.toggle('a-ind', b.dataset.gm === st.gm));
         document.querySelectorAll('.sc-opt').forEach(b => b.classList.toggle('a-pk', b.dataset.sc === st.sc));
@@ -1445,7 +1424,6 @@
         $('cfgSound').textContent = SFX.muted ? '🔇 已靜音' : '🔊 音效開啟';
       }
 
-      // 綁定事件
       function bind() {
         const unl = () => { SFX.unlock(); window.removeEventListener('touchstart', unl); window.removeEventListener('mousedown', unl); };
         window.addEventListener('touchstart', unl, { passive: true }); window.addEventListener('mousedown', unl, { passive: true });
@@ -1483,7 +1461,6 @@
         $('closeCfg').onclick = () => $('cfgModal').classList.add('hidden');
         $('cfgModal').onclick = (e) => { if (e.target === $('cfgModal')) $('cfgModal').classList.add('hidden'); };
 
-        // 強制登入畫面事件
         const setGateMode = (mode) => {
           authMode = mode;
           $('tabLogin').classList.toggle('act', mode === 'login');
@@ -1567,7 +1544,7 @@
 
         document.querySelectorAll('.gm-opt').forEach(b => b.onclick = () => { SFX.click(); st.gm = b.dataset.gm; renderSel(); });
         document.querySelectorAll('.sc-opt').forEach(b => b.onclick = () => { SFX.click(); st.sc = b.dataset.sc; renderSel(); });
-        document.querySelectorAll('.tm-opt').forEach(b => b.onclick = () => { SFX.click(); st.tm = +b.dataset.tm; renderSel(); });
+        document.querySelectorAll('.tm-opt').forEach(b => { b.onclick = () => { SFX.click(); st.tm = +b.dataset.tm; renderSel(); }; });
         document.querySelectorAll('.em-opt').forEach(b => b.onclick = () => { SFX.click(); st.evoMode = b.dataset.em; save(); renderPrefs(); });
 
         $('startBtn').onclick = () => startRound(false);
@@ -1577,7 +1554,6 @@
         $('quitBtn').onclick = () => { stopTimer(); setView('home'); };
         $('evoContBtn').onclick = () => closeEvo(false);
 
-        // 備份碼
         $('expBtn').onclick = () => {
           SFX.click();
           try {
@@ -1597,7 +1573,6 @@
           } catch (e) { toast('❌ 備份碼格式不正確'); }
         };
 
-        // 獨立重置
         document.querySelectorAll('.rst-btn').forEach(b => b.onclick = () => {
           SFX.click(); pendRst = b.dataset.rst;
           const m = { candy: '確定將糖果收藏櫃歸零？', star: '確定將星鑽寶庫歸零？', weak: '確定清除弱點分析？', all: '確定全部重置（含寵物、主題與紀錄）？' };
@@ -1613,7 +1588,6 @@
           $('cfmBox').classList.add('hidden'); pendRst = null; toast('✅ 已完成重置！');
         };
 
-        // 鍵盤與數字按鍵
         $('aInp').oninput = (e) => { if (evoOpen) { e.target.value = ''; return; } e.target.value = e.target.value.replace(/[^0-9]/g, ''); checkAuto(); };
         document.addEventListener('keydown', (e) => {
           if (evoOpen) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); closeEvo(false); } return; }
@@ -1632,7 +1606,6 @@
         });
       }
 
-      // 啟動
       refreshAllUI(); bind(); initCloud();
     });
   </script>
